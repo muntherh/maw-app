@@ -10,7 +10,7 @@ const VARIANTS: Record<Variant, string> = {
   outline: "border border-line bg-white text-ink hover:border-navy-700/40 hover:bg-canvas",
   ghost: "text-navy-700 hover:bg-navy-800/5",
   danger: "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100",
-  light: "border border-white/25 bg-white/10 text-white hover:bg-white/20 backdrop-blur",
+  light: "border border-white/25 bg-white/10 text-white hover:bg-white/20 md:backdrop-blur",
 };
 
 const SIZES: Record<Size, string> = {

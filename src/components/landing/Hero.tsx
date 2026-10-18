@@ -23,8 +23,8 @@ export default function Hero() {
   return (
     <section className="relative overflow-hidden bg-navy-900 text-white">
       <div className="hex-grid absolute inset-0" />
-      <div className="absolute -top-40 start-1/3 size-[520px] rounded-full bg-teal-500/25 blur-[120px]" />
-      <div className="absolute -bottom-48 -start-24 size-[460px] rounded-full bg-navy-600/50 blur-[110px]" />
+      <div className="absolute -top-40 start-1/3 size-[520px] rounded-full glow-teal" />
+      <div className="absolute -bottom-48 -start-24 size-[460px] rounded-full glow-navy" />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pt-32 pb-20 md:px-8 md:pt-40 md:pb-28 lg:grid-cols-[1.1fr_.9fr]">
         <div>
@@ -61,7 +61,7 @@ export default function Hero() {
 
         {/* لوحة الهوية: الشعار والفئات الثلاث فقط — بدون طلبات أو أسعار أو مدن افتراضية */}
         <motion.div {...enter(0.2)} className="relative mx-auto w-full max-w-md">
-          <div className="relative rounded-[32px] border border-white/10 bg-white/[0.06] p-6 shadow-2xl shadow-navy-950/50 backdrop-blur-xl md:p-8">
+          <div className="relative rounded-[32px] border border-white/10 bg-white/[0.06] p-6 shadow-2xl shadow-navy-950/50 md:backdrop-blur-xl md:p-8">
             <Image src="/brand/logo-horizontal-light.png" alt="مَورِد — MAWRID 3PL Solutions" width={1215} height={475} className="mx-auto w-full max-w-[340px]" priority />
             <div className="mt-8 space-y-3">
               {CATEGORIES.map(({ type, icon: Icon }) => (

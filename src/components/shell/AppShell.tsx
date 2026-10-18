@@ -120,7 +120,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </AnimatePresence>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 border-b border-line bg-white/85 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-line bg-white md:bg-white/85 md:backdrop-blur-xl">
           <div className="flex h-16 items-center justify-between gap-3 px-4 md:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button type="button" onClick={() => setOpen(true)} className="grid size-9 place-items-center rounded-xl text-ink hover:bg-canvas lg:hidden" aria-label="menu">

@@ -137,7 +137,7 @@ export default function LoginPage() {
       {/* اللوحة التعريفية */}
       <aside className="relative hidden overflow-hidden bg-navy-900 p-12 text-white lg:flex lg:flex-col">
         <div className="hex-grid absolute inset-0" />
-        <div className="absolute -bottom-32 -start-20 size-[420px] rounded-full bg-teal-500/25 blur-[110px]" />
+        <div className="absolute -bottom-32 -start-20 size-[420px] rounded-full glow-teal" />
         <Link href="/" className="relative">
           <Logo tone="light" size={44} />
         </Link>

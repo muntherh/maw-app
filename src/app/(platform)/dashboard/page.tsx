@@ -19,7 +19,7 @@ export default function Dashboard() {
     <>
       <section className="relative overflow-hidden rounded-3xl bg-navy-900 p-7 text-white md:p-10">
         <div className="hex-grid absolute inset-0" />
-        <div className="absolute -top-24 end-10 size-72 rounded-full bg-teal-500/25 blur-[90px]" />
+        <div className="absolute -top-24 end-10 size-72 rounded-full glow-teal" />
         <div className="relative max-w-xl">
           <div className="text-[13px] font-semibold text-teal-400">
             {pick("أهلاً", "Welcome")}

@@ -119,7 +119,7 @@ export function ForProviders() {
   return (
     <section id="providers" className="scroll-mt-20 relative overflow-hidden bg-navy-900 py-24 text-white md:py-32">
       <div className="hex-grid absolute inset-0" />
-      <div className="absolute -end-32 top-10 size-[420px] rounded-full bg-teal-500/20 blur-[110px]" />
+      <div className="absolute -end-32 top-10 size-[420px] rounded-full glow-teal-soft" />
       <div className="relative mx-auto grid max-w-7xl gap-14 px-5 md:px-8 lg:grid-cols-2 lg:items-center">
         <div>
           <Heading kicker={L(p.kicker)} title={L(p.title)} sub={L(p.sub)} light />
@@ -130,7 +130,7 @@ export function ForProviders() {
             </ButtonLink>
           </Reveal>
         </div>
-        <Reveal delay={0.1} className="rounded-[28px] border border-white/10 bg-white/[0.05] p-6 backdrop-blur md:p-8">
+        <Reveal delay={0.1} className="rounded-[28px] border border-white/10 bg-white/[0.05] p-6 md:backdrop-blur md:p-8">
           <ol className="space-y-4">
             {p.steps.map((st, i) => (
               <li key={i} className="flex items-center gap-4">

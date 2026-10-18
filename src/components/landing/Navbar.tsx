@@ -23,7 +23,7 @@ export default function Navbar() {
   const solid = scrolled || open;
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${solid ? "border-b border-line bg-white/90 backdrop-blur-xl" : "bg-transparent"}`}>
+    <header className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${solid ? "border-b border-line bg-white md:bg-white/90 md:backdrop-blur-xl" : "bg-transparent"}`}>
       <nav className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 md:px-8">
         <Link href="/" aria-label="مَورِد">
           <Logo tone={solid ? "dark" : "light"} size={40} />
