@@ -2,11 +2,11 @@
 
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import Image from "next/image";
 import { CATEGORIES } from "@/components/brand";
 import { ButtonLink } from "@/components/ui/Button";
 import { useLang } from "@/context/LanguageContext";
 import { landing } from "@/data/landing";
+import AnimatedLogo from "./AnimatedLogo";
 import type { DictKey } from "@/data/i18n";
 
 const h = landing.hero;
@@ -62,7 +62,7 @@ export default function Hero() {
         {/* لوحة الهوية: الشعار والفئات الثلاث فقط — بدون طلبات أو أسعار أو مدن افتراضية */}
         <motion.div {...enter(0.2)} className="relative mx-auto w-full max-w-md">
           <div className="relative rounded-[32px] border border-white/10 bg-white/[0.06] p-6 shadow-2xl shadow-navy-950/50 md:backdrop-blur-xl md:p-8">
-            <Image src="/brand/logo-horizontal-light.png" alt="مَورِد — MAWRID 3PL Solutions" width={1215} height={475} className="mx-auto w-full max-w-[340px]" priority />
+            <AnimatedLogo className="mx-auto max-w-[340px]" />
             <div className="mt-8 space-y-3">
               {CATEGORIES.map(({ type, icon: Icon }) => (
                 <div key={type} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3.5">
