@@ -2,20 +2,25 @@ import Image from "next/image";
 import { HardHat, Truck, Warehouse, type LucideIcon } from "lucide-react";
 import type { Category } from "@/data/seed";
 
-// الرمز السداسي + الاسم. tone="light" للخلفيات الكحلية
+// الرمز السداسي بدون خلفية + الاسم. tone="light" للخلفيات الكحلية: نسخة الشعار
+// بالأبيض بدل الكحلي (القطعة الخضراء المزرقة كما هي)
 export function Logo({ tone = "dark", size = 40, caption = true }: { tone?: "dark" | "light"; size?: number; caption?: boolean }) {
+  const light = tone === "light";
   return (
-    <span className="inline-flex items-center gap-3">
-      <span
-        className={`grid shrink-0 place-items-center rounded-xl ${tone === "light" ? "bg-white" : "bg-white ring-1 ring-navy-800/10"}`}
-        style={{ width: size, height: size }}
-      >
-        <Image src="/brand/mark.png" alt="" width={size} height={size} className="h-[72%] w-[72%] object-contain" priority />
-      </span>
-      <span className="leading-none">
-        <span className={`block text-[22px] font-bold ${tone === "light" ? "text-white" : "text-navy-800"}`}>مَورِد</span>
+    <span className="inline-flex items-center gap-2.5">
+      <Image
+        src={light ? "/brand/mark-light.png" : "/brand/mark.png"}
+        alt=""
+        width={size}
+        height={Math.round(size * 1.026)}
+        className="shrink-0 object-contain"
+        style={{ width: size, height: "auto" }}
+        priority
+      />
+      <span className="flex flex-col items-start gap-2.5">
+        <span className={`text-[24px] leading-none font-bold ${light ? "text-white" : "text-navy-800"}`}>مَورِد</span>
         {caption && (
-          <span dir="ltr" className={`mt-1 block text-[9.5px] font-semibold tracking-[0.18em] ${tone === "light" ? "text-white/55" : "text-muted"}`}>
+          <span dir="ltr" className={`text-[10px] leading-none font-semibold tracking-[0.12em] whitespace-nowrap ${light ? "text-white/70" : "text-navy-700/70"}`}>
             MAWRID · 3PL SOLUTIONS
           </span>
         )}

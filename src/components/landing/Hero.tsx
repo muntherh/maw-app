@@ -62,9 +62,7 @@ export default function Hero() {
         {/* لوحة الهوية: الشعار والفئات الثلاث فقط — بدون طلبات أو أسعار أو مدن افتراضية */}
         <motion.div {...enter(0.2)} className="relative mx-auto w-full max-w-md">
           <div className="relative rounded-[32px] border border-white/10 bg-white/[0.06] p-6 shadow-2xl shadow-navy-950/50 backdrop-blur-xl md:p-8">
-            <div className="mx-auto grid size-32 place-items-center rounded-[32px] bg-white shadow-xl shadow-navy-950/40 animate-drift md:size-36">
-              <Image src="/brand/mark.png" alt="مَورِد" width={110} height={110} className="w-[66%]" priority />
-            </div>
+            <Image src="/brand/logo-horizontal-light.png" alt="مَورِد — MAWRID 3PL Solutions" width={1215} height={475} className="mx-auto w-full max-w-[340px]" priority />
             <div className="mt-8 space-y-3">
               {CATEGORIES.map(({ type, icon: Icon }) => (
                 <div key={type} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3.5">
