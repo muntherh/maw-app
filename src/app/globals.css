@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* ألوان هوية مَورِد — من الشعار السداسي: كحلي + أخضر مزرق */
+@theme {
+  --color-navy-950: #061430;
+  --color-navy-900: #0a1f45;
+  --color-navy-800: #0e2a57;
+  --color-navy-700: #173b74;
+  --color-navy-600: #24508f;
+  --color-teal-600: #2f7d77;
+  --color-teal-500: #4e9e98;
+  --color-teal-400: #6fb8b2;
+  --color-teal-100: #d6ecea;
+  --color-teal-50: #ecf6f5;
+  --color-canvas: #f4f6fa;
+  --color-ink: #0f1d33;
+  --color-muted: #5d6c83;
+  --color-line: #e2e7ef;
+
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+
+  --animate-drift: drift 14s ease-in-out infinite;
+
+  @keyframes drift {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(0, -14px, 0) rotate(4deg);
+    }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--color-navy-800);
+  color: #fff;
+}
+
+/* شبكة سداسية خفيفة مأخوذة من شكل الشعار — خلفية للأقسام الكحلية */
+.hex-grid {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16.2v32.4L28 64.8 0 48.6V16.2zM28 64.8l28 16.2v32.4M0 81l28-16.2' fill='none' stroke='%23ffffff' stroke-opacity='.07'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-drift {
+    animation: none;
+  }
+}
