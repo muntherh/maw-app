@@ -1,22 +1,25 @@
-import Image from "next/image";
 import { HardHat, Truck, Warehouse, type LucideIcon } from "lucide-react";
 import type { Category } from "@/data/seed";
+import { MARK_BOX, MARK_PIECES } from "./logoPaths";
 
-// الرمز السداسي بدون خلفية + الاسم. tone="light" للخلفيات الكحلية: نسخة الشعار
-// بالأبيض بدل الكحلي (القطعة الخضراء المزرقة كما هي)
+// الرمز السداسي SVG — من مسارات الشعار الحقيقي. على الكحلي تصير القطع الكحلية بيضاء
+export function Mark({ tone = "dark", size = 40 }: { tone?: "dark" | "light"; size?: number }) {
+  const ink = tone === "light" ? "#FFFFFF" : "#0E2A57";
+  return (
+    <svg viewBox={`0 0 ${MARK_BOX.w} ${MARK_BOX.h}`} width={size} height={Math.round((size * MARK_BOX.h) / MARK_BOX.w)} className="shrink-0" aria-hidden>
+      {MARK_PIECES.map((p, i) => (
+        <path key={i} d={p.d} fill={p.teal ? "#4E9E98" : ink} />
+      ))}
+    </svg>
+  );
+}
+
+// الرمز السداسي + الاسم. tone="light" للخلفيات الكحلية
 export function Logo({ tone = "dark", size = 40, caption = true }: { tone?: "dark" | "light"; size?: number; caption?: boolean }) {
   const light = tone === "light";
   return (
     <span className="inline-flex items-center gap-2.5">
-      <Image
-        src={light ? "/brand/mark-light.png" : "/brand/mark.png"}
-        alt=""
-        width={size}
-        height={Math.round(size * 1.026)}
-        className="shrink-0 object-contain"
-        style={{ width: size, height: "auto" }}
-        priority
-      />
+      <Mark tone={tone} size={size} />
       <span className="flex flex-col items-start gap-2.5">
         <span className={`text-[24px] leading-none font-bold ${light ? "text-white" : "text-navy-800"}`}>مَورِد</span>
         {caption && (
