@@ -48,18 +48,19 @@ export const landing = {
   services: {
     kicker: { ar: "الخدمات", en: "Services" },
     title: { ar: "ثلاث فئات تغطي احتياجك التشغيلي", en: "Three categories for your operational needs" },
+    // الأمثلة من وصف مَورِد نفسه (ملف الذاكرة) ووصف الفئات في النموذج الأولي فقط
     items: {
       employees: {
-        ar: ["موظفون وعمالة مؤقتة", "موظفون مؤقتون أو بدوام جزئي حسب نوع المهمة والمدة.", ["عمال مستودعات وتحميل", "تجهيز وفرز الطلبات", "سائقو توصيل", "مشغلو رافعات شوكية"]],
-        en: ["Employees & temporary staff", "Temporary or part-time staff by task type and duration.", ["Warehouse & loading crews", "Order picking & packing", "Delivery drivers", "Forklift operators"]],
+        ar: ["موظفون وعمالة مؤقتة", "موظفون مؤقتون أو بدوام جزئي حسب نوع المهمة والمدة.", ["موظفون مؤقتون أو Part-time", "عمال مستودعات وتجهيز طلبات", "سائقو توصيل"]],
+        en: ["Employees & temporary staff", "Temporary or part-time staff by task type and duration.", ["Temporary or part-time staff", "Warehouse and order-preparation workers", "Delivery drivers"]],
       },
       shipping: {
-        ar: ["الشحن والنقل", "شاحنات ومركبات إضافية لنقل البضائع داخل السلطنة.", ["شاحنات نقل عامة", "شاحنات مبردة", "شاحنات مسطحة", "نقل محلي مجدول"]],
-        en: ["Shipping & transport", "Extra trucks and vehicles for moving goods across Oman.", ["General cargo trucks", "Refrigerated trucks", "Flatbed trucks", "Scheduled local transport"]],
+        ar: ["الشحن والنقل", "شاحنات ومركبات إضافية وقت الحاجة بدل شرائها.", ["شاحنات إضافية", "مركبات نقل", "شحن بضائع ونقل محلي"]],
+        en: ["Shipping & transport", "Extra trucks and vehicles when you need them, instead of buying them.", ["Extra trucks", "Transport vehicles", "Freight and local transport"]],
       },
       storage: {
-        ar: ["التخزين", "مساحات ومستودعات مرنة بمدة حجز تحددها.", ["مساحات تخزين قصيرة الأجل", "مستودعات مغلقة", "تخزين جاف ومبرد", "حجز باليوم"]],
-        en: ["Storage", "Flexible spaces and warehouses for the duration you set.", ["Short-term storage space", "Enclosed warehouses", "Dry & chilled storage", "Daily booking"]],
+        ar: ["التخزين", "مستودعات ومساحات تخزين مرنة.", ["مستودعات", "مساحات تخزين مرنة"]],
+        en: ["Storage", "Flexible warehouses and storage space.", ["Warehouses", "Flexible storage space"]],
       },
     },
   },

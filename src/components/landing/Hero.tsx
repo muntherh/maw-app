@@ -1,17 +1,18 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Clock, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import Image from "next/image";
 import { CATEGORIES } from "@/components/brand";
 import { ButtonLink } from "@/components/ui/Button";
 import { useLang } from "@/context/LanguageContext";
 import { landing } from "@/data/landing";
+import type { DictKey } from "@/data/i18n";
 
 const h = landing.hero;
 
 export default function Hero() {
-  const { L, t, isAr, pick, money } = useLang();
+  const { L, t, isAr } = useLang();
   const Arrow = isAr ? ArrowLeft : ArrowRight;
   const enter = (d: number) => ({
     initial: { opacity: 0, y: 24 },
@@ -58,59 +59,26 @@ export default function Hero() {
           </motion.ul>
         </div>
 
-        {/* لوحة توضيحية: مثال طلب من المنصة التجريبية (بيانات النموذج نفسها) */}
-        <motion.div {...enter(0.2)} className="relative mx-auto w-full max-w-md lg:max-w-none">
-          <div className="absolute -top-6 end-4 z-10 grid size-24 place-items-center rounded-[28px] bg-white shadow-2xl shadow-navy-950/40 animate-drift md:size-28">
-            <Image src="/brand/mark.png" alt="" width={80} height={80} className="w-[64%]" priority />
-          </div>
-
-          <div className="relative rounded-[28px] border border-white/10 bg-white/[0.06] p-3 shadow-2xl shadow-navy-950/50 backdrop-blur-xl">
-            <div className="rounded-[22px] bg-white p-5 text-ink md:p-6">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-muted">{pick("طلب جديد", "New request")} · MW-1043</span>
-                <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">{t("pending_provider")}</span>
-              </div>
-              <div className="mt-5 flex items-center gap-4">
-                <div className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-teal-600 to-teal-500 text-white">
-                  {(() => {
-                    const Icon = CATEGORIES[1].icon;
-                    return <Icon className="size-6" strokeWidth={1.7} />;
-                  })()}
-                </div>
-                <div>
-                  <div className="text-base font-bold">{pick("شاحنة نقل 3 أطنان", "3-ton cargo truck")}</div>
-                  <div className="mt-1 flex items-center gap-3 text-xs text-muted">
-                    <span className="flex items-center gap-1">
-                      <MapPin className="size-3.5" />
-                      {pick("صحار", "Sohar")}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="size-3.5" />
-                      {pick("يومان", "2 days")}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm">
-                <div className="flex justify-between"><span className="text-muted">{t("resourceCost")}</span><b className="tabular-nums">{money(84)}</b></div>
-                <div className="flex justify-between"><span className="text-muted">{t("platformCommission")}</span><span className="text-xs text-muted">{pick("تُخصم من المزود", "Deducted from provider")}</span></div>
-              </div>
-              <div className="mt-5 grid grid-cols-5 gap-1.5">
-                {[1, 1, 0, 0, 0].map((on, i) => (
-                  <div key={i} className={`h-1.5 rounded-full ${on ? "bg-teal-500" : "bg-line"}`} />
-                ))}
-              </div>
+        {/* لوحة الهوية: الشعار والفئات الثلاث فقط — بدون طلبات أو أسعار أو مدن افتراضية */}
+        <motion.div {...enter(0.2)} className="relative mx-auto w-full max-w-md">
+          <div className="relative rounded-[32px] border border-white/10 bg-white/[0.06] p-6 shadow-2xl shadow-navy-950/50 backdrop-blur-xl md:p-8">
+            <div className="mx-auto grid size-32 place-items-center rounded-[32px] bg-white shadow-xl shadow-navy-950/40 animate-drift md:size-36">
+              <Image src="/brand/mark.png" alt="مَورِد" width={110} height={110} className="w-[66%]" priority />
             </div>
-            <div className="grid grid-cols-3 gap-2 p-2 pt-3">
+            <div className="mt-8 space-y-3">
               {CATEGORIES.map(({ type, icon: Icon }) => (
-                <div key={type} className="flex items-center justify-center gap-2 rounded-xl bg-white/[0.07] px-2 py-2.5 text-[13px] font-medium text-white/85">
-                  <Icon className="size-4 text-teal-400" />
-                  {t(type)}
+                <div key={type} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3.5">
+                  <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-teal-500/15 text-teal-400">
+                    <Icon className="size-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold text-white">{t(type)}</div>
+                    <div className="text-xs leading-relaxed text-white/60">{t(`${type}Desc` as DictKey)}</div>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
-          <p className="mt-3 text-center text-[11px] text-white/40">{pick("مثال توضيحي من المنصة التجريبية", "Illustrative example from the demo platform")}</p>
         </motion.div>
       </div>
     </section>
