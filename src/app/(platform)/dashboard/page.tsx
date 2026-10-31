@@ -1,68 +1,150 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, BadgeCheck, Boxes, ClipboardList, Percent } from "lucide-react";
-import { CategoryCards, ResourceCard } from "@/components/platform/resources";
-import { ButtonLink } from "@/components/ui/Button";
-import { SectionTitle, Stat } from "@/components/ui";
+import { ArrowLeft, ArrowRight, BellRing, CircleCheckBig, ClipboardList } from "lucide-react";
+import Link from "next/link";
+import { CATEGORIES, NodeGlyph } from "@/components/brand";
+import { OrderItem, useClientFlows } from "@/components/platform/orders";
+import { Button, ButtonLink, Card, EmptyState, SectionHeader } from "@/components/ui";
 import { useLang } from "@/context/LanguageContext";
 import { useStore } from "@/context/StoreContext";
-import { isVisible } from "@/lib/orders";
+import { activityHref, describe } from "@/data/activity";
+import { landing } from "@/data/landing";
+import { isVisible } from "@/lib/domain/rules";
+import { isActive, needsAction, notificationsFor } from "@/lib/domain/selectors";
 
 export default function Dashboard() {
-  const { providers, resources, orders, session } = useStore();
-  const { t, pick, isAr } = useLang();
+  const s = useStore();
+  const { L, pick, isAr, ago, t } = useLang();
+  const flows = useClientFlows();
   const Arrow = isAr ? ArrowLeft : ArrowRight;
-  const published = resources.filter((r) => isVisible(r, providers.find((p) => p.id === r.providerId)));
-  const verified = providers.filter((p) => p.status === "approved" && p.doc === "approved").length;
+  const attention = needsAction(s, "client");
+  const current = s.orders.filter((o) => isActive(o) && !attention.includes(o));
+  const updates = notificationsFor(s, "client").slice(0, 5);
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? pick("صباح الخير", "Good morning") : pick("مساء الخير", "Good evening");
+  const name = s.session.name.split(" ")[0];
 
   return (
     <>
-      <section className="relative overflow-hidden rounded-3xl bg-navy-900 p-7 text-white md:p-10">
-        <div className="hex-grid absolute inset-0" />
-        <div className="absolute -top-24 end-10 size-72 rounded-full glow-teal" />
-        <div className="relative max-w-xl">
-          <div className="text-[13px] font-semibold text-teal-400">
-            {pick("أهلاً", "Welcome")}
-            {session.name ? `، ${session.name}` : ""}
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="text-sm font-medium text-muted">
+            {greet}
+            {name ? (isAr ? `، ${name}` : `, ${name}`) : ""}
           </div>
-          <h1 className="mt-3 text-3xl leading-tight font-bold md:text-4xl">{t("welcome")}</h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/65">{t("welcomeSub")}</p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <ButtonLink href="/explore" variant="accent">
-              {t("discover")}
-              <Arrow className="size-4" />
-            </ButtonLink>
-            <ButtonLink href="/orders" variant="light">
-              {t("viewOrders")}
-            </ButtonLink>
-          </div>
+          <h1 className="type-title mt-1 text-ink">
+            {attention.length
+              ? pick(`لديك ${attention.length} ${attention.length === 1 ? "طلب يحتاج" : "طلبات تحتاج"} إجراءً منك`, `${attention.length} request${attention.length === 1 ? " needs" : "s need"} your action`)
+              : pick("كل طلباتك تسير كما يجب", "Everything is on track")}
+          </h1>
         </div>
-      </section>
-
-      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label={t("activeResources")} value={published.length} hint={t("demo")} icon={<Boxes className="size-4" />} />
-        <Stat label={t("totalRequests")} value={orders.length} hint={t("demo")} icon={<ClipboardList className="size-4" />} />
-        <Stat label={t("verified")} value={verified} hint={t("demo")} icon={<BadgeCheck className="size-4" />} />
-        <Stat label={t("platformCommission")} value="10%" hint={pick("تُخصم من المزود", "Deducted from provider")} icon={<Percent className="size-4" />} />
+        <ButtonLink href="/explore" variant="accent">
+          {pick("طلب مورد جديد", "New request")}
+          <Arrow className="size-4" />
+        </ButtonLink>
       </div>
 
-      <SectionTitle>{t("categoriesTitle")}</SectionTitle>
-      <CategoryCards />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-6">
+          <Card>
+            <SectionHeader title={pick("يحتاج انتباهك", "Needs your attention")} sub={pick("الدفع بعد قبول المزود، والتقييم بعد الإتمام.", "Payment after the provider accepts; a review once it's completed.")} />
+            {attention.length ? (
+              <div className="divide-y divide-line">
+                {attention.map((o) => (
+                  <OrderItem
+                    key={o.id}
+                    o={o}
+                    actions={
+                      o.status === "awaiting_payment" ? (
+                        <Button size="sm" variant="accent" onClick={() => flows.pay(o.id)}>
+                          {pick("دفع تجريبي", "Pay (demo)")}
+                        </Button>
+                      ) : (
+                        <Button size="sm" onClick={() => flows.rate(o.id)}>
+                          {pick("قيّم الخدمة", "Rate service")}
+                        </Button>
+                      )
+                    }
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyState compact icon={CircleCheckBig} title={pick("لا شيء ينتظرك الآن", "Nothing is waiting on you")} body={pick("سنخبرك هنا حين يقبل مزود طلبك أو يكتمل.", "You'll see it here when a provider accepts or completes a request.")} />
+            )}
+          </Card>
 
-      <SectionTitle
-        action={
-          <ButtonLink href="/explore" variant="outline" size="sm">
-            {t("seeAll")}
-          </ButtonLink>
-        }
-      >
-        {t("featured")}
-      </SectionTitle>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {published.slice(0, 3).map((r) => (
-          <ResourceCard key={r.id} r={r} />
-        ))}
+          <Card>
+            <SectionHeader
+              title={pick("طلبات جارية", "In progress")}
+              action={
+                <ButtonLink href="/orders" variant="ghost" size="sm">
+                  {pick("كل الطلبات", "All requests")}
+                </ButtonLink>
+              }
+            />
+            {current.length ? (
+              <div className="divide-y divide-line">
+                {current.map((o) => (
+                  <OrderItem key={o.id} o={o} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState compact icon={ClipboardList} title={pick("لا توجد طلبات جارية", "No requests in progress")} action={<ButtonLink href="/explore" variant="secondary" size="sm">{pick("تصفّح الموارد", "Browse resources")}</ButtonLink>} />
+            )}
+          </Card>
+        </div>
+
+        <aside className="space-y-6">
+          <Card>
+            <SectionHeader title={pick("ابدأ طلباً", "Start a request")} />
+            <ul className="space-y-2">
+              {CATEGORIES.map(({ type, icon: Icon }) => {
+                const count = s.resources.filter((r) => r.type === type && isVisible(r, s.providers.find((p) => p.id === r.providerId))).length;
+                return (
+                  <li key={type}>
+                    <Link href={`/explore?type=${type}`} className="group flex items-center gap-3.5 rounded-xl border border-line p-3 transition-colors hover:border-teal-500/40 hover:bg-teal-50/40">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-navy-800 text-white">
+                        <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2 text-sm font-bold text-ink">
+                          <NodeGlyph type={type} size={8} className="text-teal-500" />
+                          {L(landing.services.items[type].name)}
+                        </span>
+                        <span className="num mt-0.5 block text-xs text-muted">{pick(`${count} موارد منشورة`, `${count} published`)}</span>
+                      </span>
+                      <Arrow className="size-4 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-teal-600 rtl:group-hover:-translate-x-0.5" aria-hidden />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+
+          <Card>
+            <SectionHeader title={pick("آخر التحديثات", "Recent updates")} />
+            {updates.length ? (
+              <ul className="space-y-1">
+                {updates.map((e) => (
+                  <li key={e.id}>
+                    <Link href={activityHref(e, "client")} className="-mx-2 flex gap-3 rounded-xl p-2 transition-colors hover:bg-canvas">
+                      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-teal-500" aria-hidden />
+                      <span className="min-w-0">
+                        <span className="block text-[13px] leading-snug text-ink-2">{L(describe(e))}</span>
+                        <span className="mt-0.5 block text-xs text-muted">{ago(e.at)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState compact icon={BellRing} title={pick("لا تحديثات بعد", "No updates yet")} />
+            )}
+            <p className="mt-4 text-xs text-subtle">{t("demoDisclaimer")}</p>
+          </Card>
+        </aside>
       </div>
+      {flows.node}
     </>
   );
 }

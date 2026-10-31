@@ -1,19 +1,21 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, BadgeCheck, Building2, CalendarClock, MapPin, ShieldCheck, Star, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarClock, MapPin, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CategoryTile } from "@/components/brand";
-import { ButtonLink } from "@/components/ui/Button";
-import { Badge, Card, Empty, Notice, Row, StatusBadge } from "@/components/ui";
+import { RatingInline } from "@/components/platform/resources";
+import { ButtonLink, Card, EmptyState, HexAvatar, Notice } from "@/components/ui";
 import { useLang } from "@/context/LanguageContext";
-import { useLookups } from "@/context/StoreContext";
-import { isVisible } from "@/lib/orders";
+import { useLookups, useStore } from "@/context/StoreContext";
+import { landing } from "@/data/landing";
+import { isVisible } from "@/lib/domain/rules";
 
 export default function ResourcePage() {
   const { id } = useParams<{ id: string }>();
+  const s = useStore();
   const { resource, provider } = useLookups();
-  const { t, L, city, money, isAr, pick } = useLang();
+  const { t, L, city, money, isAr, pick, date } = useLang();
   const r = resource(id);
   const p = provider(r?.providerId);
   const Back = isAr ? ArrowRight : ArrowLeft;
@@ -22,96 +24,101 @@ export default function ResourcePage() {
   if (!r || !isVisible(r, p))
     return (
       <Card>
-        <Empty>{t("notAvailable")}</Empty>
+        <EmptyState
+          icon={SearchX}
+          title={pick("هذا المورد غير متاح حالياً", "This resource isn't available right now")}
+          body={pick("ربما أوقفه المزود مؤقتاً أو ما زال بانتظار اعتماد الإدارة.", "The provider may have paused it, or it's still awaiting approval.")}
+          action={<ButtonLink href="/explore" variant="secondary">{pick("تصفّح موارد أخرى", "Browse other resources")}</ButtonLink>}
+        />
       </Card>
     );
 
-  const features = [
-    { icon: BadgeCheck, label: t("verified") },
-    { icon: CalendarClock, label: t("available") },
-    { icon: Users, label: t("quantity") },
-    { icon: ShieldCheck, label: t("duration") },
-  ];
+  const svc = landing.services.items[r.type];
+  const others = s.resources.filter((x) => x.providerId === r.providerId && x.id !== r.id && isVisible(x, p)).length;
+  const completed = s.orders.filter((o) => o.providerId === r.providerId && o.status === "completed").length;
 
   return (
     <>
-      <Link href="/explore" className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+      <Link href="/explore" className="mb-5 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-muted hover:text-ink">
         <Back className="size-4" />
-        {t("explore")}
+        {pick("كل الموارد", "All resources")}
       </Link>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-6">
-          <div className="overflow-hidden rounded-3xl border border-line bg-white">
-            <CategoryTile type={r.type} className="h-52 md:h-64" />
-            <div className="p-6 md:p-8">
-              <Badge>{t(r.type)}</Badge>
-              <h1 className="mt-3 text-2xl font-bold text-ink md:text-3xl">{L(r)}</h1>
-              <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-muted">
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="size-4" />
-                  {city(r)}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Building2 className="size-4" />
-                  {L(p)}
-                </span>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
+          <CategoryTile type={r.type} seed={r.id} className="h-40 md:h-56" />
+          <div className="p-6 md:p-8">
+            <div className="text-xs font-semibold text-teal-700">{L(svc.name)}</div>
+            <h1 className="type-title mt-2 text-ink">{L(r)}</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <BadgeCheck className="size-4 text-teal-600" aria-hidden />
+                {L(p)}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="size-4" aria-hidden />
+                {city(r)}
+              </span>
+              <RatingInline providerId={r.providerId} />
+            </div>
+            <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-ink-2">{isAr ? r.descAr : r.descEn}</p>
+
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl bg-canvas p-4">
+                <div className="text-xs font-semibold text-subtle">{L(landing.services.specifyLabel)}</div>
+                <div className="mt-1.5 text-sm leading-relaxed text-ink">{L(svc.specify)}</div>
               </div>
-              <h2 className="mt-8 text-base font-bold text-ink">{t("description")}</h2>
-              <p className="mt-2 leading-relaxed text-muted">{isAr ? r.descAr : r.descEn}</p>
-              <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-                {features.map(({ icon: Icon, label }) => (
-                  <div key={label} className="flex items-center gap-2 rounded-xl bg-canvas px-3 py-2.5 text-[13px] font-medium text-ink">
-                    <Icon className="size-4 text-teal-600" />
-                    {label}
+              <div className="rounded-2xl bg-canvas p-4">
+                <div className="text-xs font-semibold text-subtle">{pick("التوفر", "Availability")}</div>
+                <div className="mt-1.5 text-sm leading-relaxed text-ink">{pick("يؤكده المزود بعد إرسال طلبك — لا حجز فوري.", "Confirmed by the provider after you send your request — no instant booking.")}</div>
+              </div>
+            </div>
+
+            <div className="mt-8 border-t border-line pt-6">
+              <h2 className="text-sm font-bold text-ink">{pick("عن المزود", "About the provider")}</h2>
+              <div className="mt-4 flex flex-wrap items-center gap-4">
+                <HexAvatar name={L(p)} size={48} />
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-ink">{L(p)}</div>
+                  <div className="mt-0.5 text-xs text-muted">
+                    {pick("وثائق معتمدة", "Documents approved")} · {pick("انضم", "Joined")} {date(p!.createdAt, { month: "long", year: "numeric" })}
                   </div>
-                ))}
+                </div>
+                <dl className="flex gap-6 text-center">
+                  <div>
+                    <dd className="num font-display text-lg font-semibold text-ink">{completed}</dd>
+                    <dt className="text-xs text-muted">{pick("طلبات مكتملة", "Completed")}</dt>
+                  </div>
+                  <div>
+                    <dd className="num font-display text-lg font-semibold text-ink">{others + 1}</dd>
+                    <dt className="text-xs text-muted">{pick("خدمات منشورة", "Published")}</dt>
+                  </div>
+                </dl>
               </div>
+              <p className="mt-4 text-xs text-subtle">{t("demoDisclaimer")}</p>
             </div>
           </div>
-
-          <Card>
-            <h2 className="text-base font-bold text-ink">{t("providerName")}</h2>
-            <div className="mt-4 flex flex-wrap items-center gap-4">
-              <div className="grid size-12 place-items-center rounded-2xl bg-navy-800 text-white">
-                <Building2 className="size-5" />
-              </div>
-              <div>
-                <div className="font-bold text-ink">{L(p)}</div>
-                <div className="mt-0.5 flex items-center gap-2 text-xs text-muted">
-                  <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                  {p?.rating} · {city(p)}
-                </div>
-              </div>
-              <div className="ms-auto">
-                <StatusBadge status={p!.status} />
-              </div>
-            </div>
-          </Card>
         </div>
 
-        <div>
+        <aside className="max-lg:order-first">
           <Card className="lg:sticky lg:top-24">
-            <Badge tone="green">{t("verified")}</Badge>
-            <div className="mt-5 text-3xl font-bold text-navy-800 tabular-nums">{money(r.price)}</div>
-            <div className="text-sm text-muted">
+            <div className="num font-display text-3xl font-semibold text-navy-800">{money(r.price)}</div>
+            <div className="mt-1 text-sm text-muted">
               {t("per")} {isAr ? r.unitAr : r.unitEn}
             </div>
-            <div className="my-5 border-t border-line" />
-            <Row label={t("city")}>{city(r)}</Row>
-            <Row label={t("providerName")}>{L(p)}</Row>
-            <Row label={t("status")}>
-              <StatusBadge status="approved" />
-            </Row>
-            <ButtonLink href={`/resources/${r.id}/request`} variant="accent" size="lg" className="mt-5 w-full">
-              {t("book")}
-              <Arrow className="size-4" />
+            <ButtonLink href={`/resources/${r.id}/request`} variant="accent" size="lg" className="group mt-6 w-full">
+              {pick("اطلب هذا المورد", "Request this resource")}
+              <Arrow className="size-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
             </ButtonLink>
-            <div className="mt-4">
-              <Notice>{pick("لا يُضاف شيء على السعر: عمولة المنصة تُخصم من المزود.", "Nothing is added to this price: the platform commission is deducted from the provider.")}</Notice>
-            </div>
+            <ul className="mt-6 space-y-3 text-[13px] leading-relaxed text-muted">
+              <li className="flex gap-2.5">
+                <CalendarClock className="mt-0.5 size-4 shrink-0 text-teal-600" aria-hidden />
+                {pick("ترى التكلفة الكاملة قبل الإرسال، والدفع فقط بعد قبول المزود.", "You see the full cost before sending, and pay only after the provider accepts.")}
+              </li>
+            </ul>
+            <Notice className="mt-5">{pick("لا يُضاف شيء على هذا السعر: عمولة المنصة تُخصم من المزود.", "Nothing is added to this price: the platform fee is deducted from the provider.")}</Notice>
           </Card>
-        </div>
+        </aside>
       </div>
     </>
   );

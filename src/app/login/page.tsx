@@ -1,317 +1,262 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, ClipboardList, Lock, UserRound, Building2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, FlaskConical, ShieldAlert, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { CATEGORIES, Logo } from "@/components/brand";
-import { Button } from "@/components/ui/Button";
-import { Field, Input, Notice, Select } from "@/components/ui";
-import { actions, useStore, type Role } from "@/context/StoreContext";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState, type FormEvent } from "react";
+import { CATEGORIES, Logo, NodeGlyph } from "@/components/brand";
+import ResourceNetwork from "@/components/motion/ResourceNetwork";
+import { Button, Field, Input, Notice, Segmented, Select } from "@/components/ui";
 import { useLang } from "@/context/LanguageContext";
-import type { Category } from "@/data/seed";
-import type { DictKey } from "@/data/i18n";
+import { api, useStore } from "@/context/StoreContext";
+import { landing } from "@/data/landing";
 import { HOME } from "@/data/nav";
-import { notify } from "@/lib/toast";
+import { useCommand } from "@/hooks/useCommand";
+import type { Category, Role } from "@/lib/domain/types";
 
-const ENTRY: { role: Exclude<Role, "admin">; icon: typeof UserRound }[] = [
-  { role: "client", icon: UserRound },
-  { role: "requester", icon: ClipboardList },
-  { role: "provider", icon: Building2 },
-];
-
-// حقول التسجيل الخاصة بكل مجال خدمة — نفس النموذج الأولي
-function ProviderFields({ type }: { type: Category }) {
-  const { pick } = useLang();
-  const ar = pick("ar", "en") === "ar";
-  const opts = (list: string[]) => (
-    <>
-      <option value="">{pick("اختر...", "Choose...")}</option>
-      {list.map((o) => (
-        <option key={o}>{o}</option>
-      ))}
-    </>
-  );
-  if (type === "employees")
-    return (
-      <>
-        <Field label={pick("التخصصات المتاحة", "Staff specialty")}>
-          <Select name="employeeCategory" required>
-            {opts(ar ? ["تحميل وتفريغ", "تجهيز وفرز الطلبات", "تشغيل مستودعات", "قيادة رافعة شوكية", "أخرى"] : ["Loading", "Picking and packing", "Warehouse operations", "Forklift operation", "Other"])}
-          </Select>
-        </Field>
-        <Field label={pick("عدد الموظفين المتاحين", "Available employee count")}>
-          <Input name="employeeCount" type="number" min={1} placeholder="5" required />
-        </Field>
-        <Field label={pick("سنوات الخبرة", "Years of experience")}>
-          <Input name="experience" type="number" min={0} placeholder="2" required />
-        </Field>
-      </>
-    );
-  if (type === "shipping")
-    return (
-      <>
-        <Field label={pick("نوع الشحن", "Shipment type")}>
-          <Select name="freightType" required>
-            {opts(ar ? ["بضائع عامة", "شحن مبرد", "شحن ثقيل", "توصيل محلي"] : ["General cargo", "Refrigerated", "Heavy freight", "Local deliveries"])}
-          </Select>
-        </Field>
-        <Field label={pick("نوع المركبة / الشاحنة", "Vehicle / truck type")}>
-          <Input name="truckType" placeholder={pick("شاحنة 3 أطنان", "3-ton truck")} required />
-        </Field>
-        <Field label={pick("الحمولة القصوى (طن)", "Maximum load (tons)")}>
-          <Input name="loadCapacity" type="number" min={0.1} step={0.1} placeholder="3" required />
-        </Field>
-        <Field label={pick("مدن ومناطق التغطية", "Coverage areas")}>
-          <Input name="coverage" placeholder={pick("مسقط، صحار", "Muscat, Sohar")} required />
-        </Field>
-      </>
-    );
-  return (
-    <>
-      <Field label={pick("عنوان المستودع", "Warehouse address")}>
-        <Input name="warehouseAddress" placeholder={pick("المنطقة الصناعية، مسقط", "Industrial area, Muscat")} required />
-      </Field>
-      <Field label={pick("المساحة المتاحة (م²)", "Available space (m²)")}>
-        <Input name="area" type="number" min={1} placeholder="200" required />
-      </Field>
-      <Field label={pick("نوع التخزين", "Storage type")}>
-        <Select name="storageType" required>
-          {opts(ar ? ["جاف", "مبرد", "مجمد", "مغلق / آمن"] : ["Dry", "Chilled", "Frozen", "Secure indoor"])}
-        </Select>
-      </Field>
-      <Field label={pick("التجهيزات والحماية", "Security & facilities")}>
-        <Select name="security" required>
-          {opts(ar ? ["كاميرات مراقبة", "حراسة وكاميرات", "إطفاء حريق", "متعدد التجهيزات"] : ["CCTV", "Security and CCTV", "Fire protection", "Multiple facilities"])}
-        </Select>
-      </Field>
-    </>
-  );
+/** يقبل مسارات داخلية فقط (يمنع إعادة التوجيه لموقع خارجي عبر ?next=) */
+function safeNext(v: string | null) {
+  return v && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/login") ? v : null;
 }
 
-export default function LoginPage() {
-  const { t, pick, toggle, isAr } = useLang();
+const ROLES: { role: Role; icon: typeof UserRound }[] = [
+  { role: "client", icon: UserRound },
+  { role: "provider", icon: Building2 },
+  { role: "admin", icon: ShieldAlert },
+];
+
+function Login() {
+  const { pick, toggle, isAr, L, t } = useLang();
   const { providers } = useStore();
+  const params = useSearchParams();
   const router = useRouter();
-  const [role, setRole] = useState<Exclude<Role, "admin"> | null>(null);
+  const { run, busy } = useCommand();
+  const next = safeNext(params.get("next"));
+  const initialRole = (["provider", "admin"].includes(params.get("role") ?? "") ? params.get("role") : "client") as Role;
+  const [role, setRole] = useState<Role>(initialRole);
+  const [mode, setMode] = useState<"existing" | "register">(params.get("role") === "provider" ? "register" : "existing");
   const [type, setType] = useState<Category | null>(null);
-  const [tab, setTab] = useState<"login" | "register">("login");
+  const [providerId, setProviderId] = useState(providers[0]?.id ?? "p1");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const Arrow = isAr ? ArrowLeft : ArrowRight;
+  const network = useMemo(() => ({ hubX: 0.5, hubY: 0.5, radius: 0.46 }), []);
 
-  const providerMode = role === "provider";
-  const ready = role && (!providerMode || tab === "login" || type);
+  const go = (r: Role) => router.push(next && (r === "client" || next.startsWith(HOME[r])) ? next : HOME[r]);
 
-  function choose(r: Exclude<Role, "admin">) {
-    setRole(r);
-    setType(null);
-    setTab(r === "provider" ? "register" : "login");
-  }
-
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!role) return;
     const fd = new FormData(e.currentTarget);
     const get = (k: string) => String(fd.get(k) ?? "").trim();
-    if (providerMode && tab === "register") {
-      if (!type) return notify(t("selectSpecialty"));
-      const file = fd.get("licenseFile");
-      actions.registerProvider({
-        name: get("business"),
-        city: get("city"),
-        phone: get("phone"),
-        type,
-        documentName: file instanceof File ? file.name : "",
-      });
-      notify(t("registeredNotice"));
-      router.push("/provider");
+    const errs: Record<string, string> = {};
+
+    if (role === "admin") {
+      const r = await run("in", () => api.signIn({ role: "admin", name: pick("مشرف تجريبي", "Demo admin"), email: "" }));
+      if (r.ok) go("admin");
       return;
     }
-    const providerId = providerMode ? (providers.find((p) => p.type === type)?.id ?? providers[0].id) : undefined;
-    actions.signIn(role, get("fullname") || get("email"), providerId);
-    notify(t("demoAuth"));
-    router.push(HOME[role]);
+
+    if (role === "provider" && mode === "register") {
+      if (!get("business")) errs.business = pick("اسم المنشأة مطلوب", "Business name is required");
+      if (!type) errs.type = pick("اختر مجال الخدمة", "Choose a service type");
+      if (!get("city")) errs.city = pick("المدينة مطلوبة", "City is required");
+      if (!/^[+0-9\s-]{7,20}$/.test(get("phone"))) errs.phone = pick("أدخل رقم هاتف صحيحاً", "Enter a valid phone number");
+      setErrors(errs);
+      if (Object.keys(errs).length) return;
+      const file = fd.get("licenseFile");
+      const r = await run(
+        "in",
+        () => api.registerProvider({ name: get("business"), email: get("email"), city: get("city"), phone: get("phone"), type: type!, documentName: file instanceof File && file.size ? file.name : "" }),
+        pick("أُنشئ ملف المزود — وثائقك قيد المراجعة", "Provider profile created — documents under review"),
+      );
+      if (r.ok) router.push("/provider");
+      return;
+    }
+
+    if (role === "provider") {
+      const p = providers.find((x) => x.id === providerId);
+      const r = await run("in", () => api.signIn({ role: "provider", name: L(p), email: "", providerId }));
+      if (r.ok) go("provider");
+      return;
+    }
+
+    if (!get("name")) errs.name = pick("اكتب اسمك ليظهر في طلباتك", "Enter your name so it appears on your requests");
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    const r = await run("in", () => api.signIn({ role: "client", name: get("name"), email: get("email") }));
+    if (r.ok) go("client");
   }
 
   return (
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      {/* اللوحة التعريفية */}
-      <aside className="relative hidden overflow-hidden bg-navy-900 p-12 text-white lg:flex lg:flex-col">
-        <div className="hex-grid absolute inset-0" />
-        <div className="absolute -bottom-32 -start-20 size-[420px] rounded-full glow-teal" />
-        <Link href="/" className="relative">
-          <Logo tone="light" size={44} />
-        </Link>
-        <div className="relative my-auto max-w-md">
-          <div className="text-[13px] font-semibold tracking-wide text-teal-400">MAWRID PLATFORM · {t("demo")}</div>
-          <h1 className="mt-4 text-4xl leading-tight font-bold">{t("authTitle")}</h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-white/65">{t("authIntro")}</p>
-          <div className="mt-10 space-y-3">
-            {CATEGORIES.map(({ type: c, icon: Icon }) => (
-              <div key={c} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3.5">
-                <div className="grid size-10 place-items-center rounded-xl bg-teal-500/15 text-teal-400">
-                  <Icon className="size-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold">{t(c)}</div>
-                  <div className="text-xs text-white/55">{t(`${c}Desc` as DictKey)}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+      <aside className="on-dark relative hidden overflow-hidden bg-navy-900 text-white lg:flex lg:flex-col">
+        <ResourceNetwork className="absolute inset-0" config={network} focus={type} label={L(landing.hero.aria)} markSize={56} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-navy-900 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-navy-900 via-navy-900/90 to-transparent" />
+        <div className="relative p-10">
+          <Link href="/" aria-label={pick("الصفحة التعريفية", "Landing page")} className="pointer-events-auto inline-block rounded-lg">
+            <Logo tone="light" height={40} />
+          </Link>
         </div>
-        <div className="relative flex items-start gap-2 text-xs leading-relaxed text-white/45">
-          <Lock className="mt-0.5 size-3.5 shrink-0" />
-          {pick("واجهة تسجيل تجريبية — لا تستخدم معلومات حساسة أو كلمات مرور حقيقية.", "Prototype sign-in — do not enter real passwords or sensitive details.")}
+        <div className="relative mt-auto p-10">
+          <h1 className="type-title max-w-md">{pick("كل الموارد التشغيلية، منصة واحدة.", "Every operational resource, one platform.")}</h1>
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-white/60">{pick("موظفون، نقل، وتخزين — اطلب كعميل، أو اعرض مواردك كمزود.", "Staff, transport and storage — request as a customer, or offer your capacity as a provider.")}</p>
         </div>
       </aside>
 
-      {/* نموذج الدخول */}
-      <main className="flex min-h-dvh flex-col px-5 py-6 md:px-12">
+      <main id="main" className="flex min-h-dvh flex-col px-5 py-6 md:px-12">
         <div className="flex items-center justify-between">
-          <Link href="/" className="lg:invisible">
-            <Logo size={38} caption={false} />
+          <Link href="/" className="rounded-lg lg:invisible" aria-label={pick("الصفحة التعريفية", "Landing page")}>
+            <Logo height={34} />
           </Link>
-          <button type="button" onClick={toggle} className="h-9 rounded-xl px-3 text-[13px] font-semibold text-navy-700 hover:bg-white">
-            {isAr ? "EN" : "عربي"}
+          <button type="button" onClick={toggle} className="h-10 rounded-xl px-3 text-[13px] font-semibold text-navy-700 hover:bg-surface">
+            {isAr ? "English" : "العربية"}
           </button>
         </div>
 
-        <div className="mx-auto w-full max-w-xl flex-1 py-10">
-          <h2 className="text-2xl font-bold text-ink md:text-3xl">{t("role")}</h2>
-          <p className="mt-2 text-sm text-muted">{t("roleAccess")}</p>
+        <div className="mx-auto w-full max-w-lg flex-1 py-10 md:py-14">
+          <div className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
+            <FlaskConical className="size-3.5" aria-hidden />
+            {pick("دخول تجريبي — بدون كلمات مرور", "Demo sign-in — no passwords")}
+          </div>
+          <h2 className="type-title mt-4 text-ink">{pick("كيف تريد استخدام مَورِد؟", "How will you use MAWRID?")}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{pick("لا يُنشأ حساب حقيقي ولا يُرسل رمز تحقق. كل البيانات تبقى في هذا المتصفح.", "No real account is created and no code is sent. All data stays in this browser.")}</p>
 
-          <div className="mt-7 grid gap-3 sm:grid-cols-3">
-            {ENTRY.map(({ role: r, icon: Icon }) => {
+          <div className="mt-7 grid grid-cols-3 gap-2" role="radiogroup" aria-label={pick("نوع الحساب", "Account type")}>
+            {ROLES.map(({ role: r, icon: Icon }) => {
               const on = role === r;
               return (
                 <button
                   key={r}
                   type="button"
-                  onClick={() => choose(r)}
-                  className={`relative rounded-2xl border bg-white p-4 text-start transition-all ${on ? "border-teal-500 ring-4 ring-teal-500/15" : "border-line hover:border-navy-700/30"}`}
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => {
+                    setRole(r);
+                    setErrors({});
+                  }}
+                  className={`relative rounded-2xl border bg-surface p-3.5 text-start transition-[border-color,box-shadow] md:p-4 ${on ? "border-teal-500 shadow-[0_0_0_4px_rgb(78_158_152/0.15)]" : "border-line hover:border-line-strong"}`}
                 >
-                  <span className={`absolute top-4 end-4 grid size-5 place-items-center rounded-full border ${on ? "border-teal-600 bg-teal-600 text-white" : "border-line"}`}>
-                    {on && <Check className="size-3" strokeWidth={3} />}
-                  </span>
-                  <Icon className={`size-6 ${on ? "text-teal-600" : "text-navy-700"}`} />
+                  {on && (
+                    <span className="absolute top-3 end-3 grid size-5 place-items-center rounded-full bg-teal-600 text-white">
+                      <Check className="size-3" strokeWidth={3} />
+                    </span>
+                  )}
+                  <Icon className={`size-5 ${on ? "text-teal-600" : "text-navy-700"}`} aria-hidden />
                   <div className="mt-3 text-sm font-bold text-ink">{t(r)}</div>
-                  <div className="mt-1 text-xs leading-relaxed text-muted">{t(`${r}Intro` as DictKey)}</div>
+                  <div className="mt-0.5 text-[11.5px] leading-snug text-muted max-sm:hidden">{r === "client" ? pick("اطلب وتابع", "Request & track") : r === "provider" ? pick("اعرض مواردك", "Offer capacity") : pick("لوحة تجريبية", "Demo console")}</div>
                 </button>
               );
             })}
           </div>
 
-          {!role && (
-            <div className="mt-8 rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-muted">
-              {pick("اختر نوع الحساب لتظهر الحقول المناسبة.", "Choose an account type to see the relevant fields.")}
-            </div>
-          )}
+          <form onSubmit={submit} className="mt-6 space-y-5 rounded-3xl border border-line bg-surface p-5 shadow-card md:p-7" noValidate key={`${role}-${mode}`}>
+            {role === "client" && (
+              <>
+                <Field label={pick("الاسم", "Your name")} error={errors.name}>
+                  <Input name="name" autoComplete="name" data-autofocus />
+                </Field>
+                <Field label={pick("البريد الإلكتروني", "Email")} optional hint={pick("للعرض فقط — لا تُرسل رسائل.", "Display only — nothing is sent.")}>
+                  <Input name="email" type="email" dir="ltr" autoComplete="email" placeholder="name@company.om" />
+                </Field>
+              </>
+            )}
 
-          {role && (
-            <div className="mt-8 rounded-3xl border border-line bg-white p-5 md:p-7">
-              <h3 className="text-lg font-bold text-ink">{providerMode ? t("onboarding") : t("basicInfo")}</h3>
-              <p className="mt-1 text-sm text-muted">{providerMode ? t("providerIntro") : t(`${role}Intro` as DictKey)}</p>
-
-              {providerMode && (
-                <>
-                  <div className="mt-6 text-[13px] font-semibold text-ink">{t("providerSubtypes")}</div>
-                  <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
-                    {CATEGORIES.map(({ type: c, icon: Icon }) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setType(c)}
-                        className={`rounded-xl border p-3 text-start transition-colors ${type === c ? "border-teal-500 bg-teal-50" : "border-line hover:bg-canvas"}`}
-                      >
-                        <Icon className={`size-5 ${type === c ? "text-teal-600" : "text-navy-700"}`} />
-                        <div className="mt-2 text-sm font-bold text-ink">{t(c)}</div>
-                        <div className="text-[11.5px] leading-snug text-muted">{t(`${c}Intro` as DictKey)}</div>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-
-              <div className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1">
-                {(["login", "register"] as const).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setTab(k)}
-                    className={`h-9 rounded-lg text-[13px] font-semibold ${tab === k ? "bg-white text-navy-800 shadow-sm" : "text-muted"}`}
-                  >
-                    {t(k === "login" ? "logIn" : "register")}
-                  </button>
-                ))}
-              </div>
-
-              {!ready && (
-                <div className="mt-5">
-                  <Notice tone="warning">{t("selectSpecialty")}</Notice>
-                </div>
-              )}
-
-              {ready && (
-                <form onSubmit={submit} className="mt-6 space-y-4" key={`${role}-${tab}-${type}`}>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {tab === "register" && !providerMode && (
-                      <Field label={t("name")}>
-                        <Input name="fullname" required />
-                      </Field>
-                    )}
-                    <Field label={t("email")}>
-                      <Input name="email" type="email" placeholder={providerMode ? "provider@example.com" : "user@example.com"} required />
-                    </Field>
-                    <Field label={t("password")}>
-                      <Input name="password" type="password" minLength={6} placeholder="••••••••" required />
-                    </Field>
-                    {tab === "register" && (
-                      <Field label={t("phone")}>
-                        <Input name="phone" type="tel" pattern="[+0-9\s\-]{7,20}" placeholder="+968 9XXX XXXX" required dir="ltr" />
-                      </Field>
-                    )}
-                  </div>
-
-                  {providerMode && tab === "register" && type && (
-                    <div className="space-y-4 rounded-2xl bg-canvas p-4 md:p-5">
-                      <div className="text-sm font-bold text-ink">
-                        {t("serviceInfo")} · {t(type)}
+            {role === "provider" && (
+              <>
+                <Segmented
+                  label={pick("حساب المزود", "Provider account")}
+                  value={mode}
+                  onChange={(v) => {
+                    setMode(v);
+                    setErrors({});
+                  }}
+                  className="w-full [&>button]:flex-1 [&>button]:justify-center"
+                  options={[
+                    { value: "existing", label: pick("مزود تجريبي قائم", "Existing demo provider") },
+                    { value: "register", label: pick("تسجيل مزود جديد", "Register new") },
+                  ]}
+                />
+                {mode === "existing" ? (
+                  <Field label={pick("اختر حساب المزود", "Choose a provider account")} hint={pick("مزودون افتراضيون بحالات مختلفة لتجربة المسارات.", "Fictional providers in different states to try each flow.")}>
+                    <Select value={providerId} onChange={(e) => setProviderId(e.target.value)}>
+                      {providers.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {L(p)} — {t(p.type)} · {t(p.status === "approved" ? "approved" : p.status)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : (
+                  <>
+                    <div>
+                      <div className="mb-2 text-[13px] font-semibold text-ink">{pick("مجال الخدمة", "Service type")}</div>
+                      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={pick("مجال الخدمة", "Service type")}>
+                        {CATEGORIES.map(({ type: c, icon: Icon }) => (
+                          <button
+                            key={c}
+                            type="button"
+                            role="radio"
+                            aria-checked={type === c}
+                            onClick={() => setType(c)}
+                            className={`flex items-center gap-2.5 rounded-xl border p-3 text-start text-sm font-semibold transition-colors ${type === c ? "border-teal-500 bg-teal-50 text-ink" : "border-line text-ink-2 hover:bg-canvas"}`}
+                          >
+                            <Icon className={`size-[18px] ${type === c ? "text-teal-600" : "text-navy-700"}`} aria-hidden />
+                            <span className="min-w-0">
+                              {t(c)}
+                              <NodeGlyph type={c} size={7} className="ms-1.5 inline text-teal-500" />
+                            </span>
+                          </button>
+                        ))}
                       </div>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label={pick("الاسم الكامل / اسم المنشأة", "Full name / Business name")}>
-                          <Input name="business" required />
-                        </Field>
-                        <Field label={pick("رقم الهوية أو السجل التجاري", "Identity / Commercial registration number")}>
-                          <Input name="commercialId" required />
-                        </Field>
-                        <Field label={t("city")}>
-                          <Input name="city" placeholder={pick("مسقط", "Muscat")} required />
-                        </Field>
-                        <ProviderFields type={type} />
-                      </div>
-                      <Field label={pick("وثيقة إثبات الهوية / الترخيص", "Identity / Licence document")} hint={t("docsDemo")}>
-                        <Input name="licenseFile" type="file" accept=".pdf,.png,.jpg,.jpeg" required className="pt-2.5" />
+                      {errors.type && <p className="mt-1.5 text-xs font-medium text-danger-700">{errors.type}</p>}
+                    </div>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <Field label={pick("اسم المنشأة", "Business name")} error={errors.business}>
+                        <Input name="business" autoComplete="organization" />
+                      </Field>
+                      <Field label={pick("المدينة", "City")} error={errors.city}>
+                        <Input name="city" placeholder={pick("مسقط", "Muscat")} autoComplete="address-level2" />
+                      </Field>
+                      <Field label={pick("الهاتف", "Phone")} error={errors.phone}>
+                        <Input name="phone" type="tel" dir="ltr" placeholder="+968 9XXX XXXX" autoComplete="tel" />
+                      </Field>
+                      <Field label={pick("البريد الإلكتروني", "Email")} optional>
+                        <Input name="email" type="email" dir="ltr" autoComplete="email" />
                       </Field>
                     </div>
-                  )}
+                    <Field label={pick("السجل التجاري أو الهوية", "Commercial registration or ID")} optional hint={t("docsDemo")}>
+                      <Input name="licenseFile" type="file" accept=".pdf,.png,.jpg,.jpeg" className="pt-2.5 text-sm file:me-3 file:rounded-lg file:border-0 file:bg-navy-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-navy-700" />
+                    </Field>
+                  </>
+                )}
+              </>
+            )}
 
-                  <Button type="submit" variant="primary" size="lg" className="w-full">
-                    {tab === "login" ? t("enterAccount") : t("submitRegister")}
-                    <Arrow className="size-4" />
-                  </Button>
-                  <Notice tone="warning">
-                    {t("demoAuth")} {providerMode ? t("docsDemo") : ""}
-                  </Notice>
-                </form>
-              )}
-            </div>
-          )}
+            {role === "admin" && (
+              <Notice tone="warning">
+                {pick(
+                  "لوحة إدارة تجريبية بدون أي مصادقة — متاحة لتجربة مسارات الاعتماد والنزاعات فقط. في الإنتاج يتطلب الوصول تسجيل دخول من الخادم، وصلاحية مشرف تُفرض في قاعدة البيانات، وسجل تدقيق.",
+                  "A demo admin console with no authentication — available only to try approval and dispute flows. In production, access requires server-side sign-in, an admin permission enforced in the database, and an audit trail.",
+                )}
+              </Notice>
+            )}
 
-          <p className="mt-6 text-center text-xs text-muted">
-            {pick("تريد تجربة لوحة الإدارة؟ ادخل بأي حساب ثم اختر «الإدارة» من أعلى الصفحة.", "Want the admin console? Sign in with any account, then switch to “Admin” at the top.")}
-          </p>
+            <Button type="submit" size="lg" variant={role === "admin" ? "primary" : "accent"} className="w-full" loading={busy("in")}>
+              {role === "admin" ? pick("فتح لوحة الإدارة التجريبية", "Open demo admin console") : role === "provider" && mode === "register" ? pick("إرسال التسجيل", "Submit registration") : pick("متابعة", "Continue")}
+              <Arrow className="size-4" />
+            </Button>
+          </form>
+          {next && <p className="mt-4 text-center text-xs text-muted">{pick("ستعود إلى الصفحة التي طلبتها بعد الدخول.", "You'll return to the page you requested after signing in.")}</p>}
         </div>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <Login />
+    </Suspense>
   );
 }
