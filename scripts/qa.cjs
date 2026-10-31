@@ -231,7 +231,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
   });
 
   await step("provider marks the request completed (with confirmation)", async () => {
-    await page.getByRole("button", { name: "Service provider" }).first().click();
+    await page.getByRole("button", { name: "Provider", exact: true }).first().click();
     await page.waitForURL(/\/provider$/);
     await page.locator("div", { hasText: ref }).getByRole("button", { name: "Mark completed" }).first().click();
     await dialog(page).getByRole("button", { name: "Mark completed" }).click();
@@ -239,7 +239,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
   });
 
   await step("customer rates the completed request", async () => {
-    await page.getByRole("button", { name: "Customer" }).first().click();
+    await page.getByRole("button", { name: "Customer", exact: true }).first().click();
     await page.waitForURL(/\/dashboard/);
     await page.getByRole("button", { name: "Rate service" }).first().click();
     await dialog(page).getByRole("button", { name: "5 / 5" }).click();
@@ -247,8 +247,9 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     await toast(page, "your review was sent");
   });
 
-  await step("timeline shows the full status history", async () => {
+  await step("timeline shows the full status history and the recorded rating", async () => {
     await page.goto(BASE + `/orders/${ref}`, { waitUntil: "networkidle" });
+    await page.getByText("Customer rating: 5 of 5").waitFor();
     for (const label of ["Request sent", "Provider confirmed", "Payment recorded (demo)", "Service completed"]) await page.getByText(label, { exact: true }).first().waitFor();
     await shot(page, "flow-order-completed");
   });
