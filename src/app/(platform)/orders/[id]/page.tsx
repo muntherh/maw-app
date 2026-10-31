@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Hourglass, Lock, MessagesSquare, SearchX } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleCheck, Hourglass, Lock, MessagesSquare, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -126,9 +126,10 @@ function NextStep({ o }: { o: Order }) {
   }
 
   const ring = { action: "border-teal-500/40 bg-teal-50/60", wait: "border-line bg-surface", done: "border-success-600/20 bg-success-50/60", closed: "border-line bg-sunken/60" }[tone];
+  const badge = tone === "action" ? "bg-teal-600 text-white" : tone === "done" ? "bg-success-600 text-white" : "bg-navy-50 text-navy-700";
   return (
     <div className={`mb-6 flex flex-wrap items-center gap-4 rounded-2xl border p-5 shadow-card ${ring}`}>
-      <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${tone === "action" ? "bg-teal-600 text-white" : "bg-navy-50 text-navy-700"}`}>{tone === "closed" ? <Lock className="size-5" /> : <Hourglass className="size-5" />}</span>
+      <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${badge}`}>{tone === "closed" ? <Lock className="size-5" /> : tone === "done" ? <CircleCheck className="size-5" /> : <Hourglass className="size-5" />}</span>
       <div className="min-w-0 flex-1">
         <div className="font-bold text-ink">{title}</div>
         <p className="mt-0.5 text-sm leading-relaxed text-muted">{body}</p>

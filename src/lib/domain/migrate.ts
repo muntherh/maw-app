@@ -60,7 +60,8 @@ export function migrate(raw: unknown, today: string): StoreState {
       }))
     : [];
 
-  const messages: Record<string, Message[]> = {};
+  // بدون مفتاح الرسائل/الطلبات في البيانات القديمة نبقي محادثات وأحداث البيانات الأولية
+  const messages: Record<string, Message[]> = s.messages && typeof s.messages === "object" ? {} : base.messages;
   if (s.messages && typeof s.messages === "object")
     for (const [k, list] of Object.entries(s.messages as Record<string, Loose[]>))
       messages[k] = (Array.isArray(list) ? list : []).map((m) => ({ from: asRole(m.from), text: String(m.text ?? ""), at: String(m.at ?? "") }));
@@ -73,7 +74,7 @@ export function migrate(raw: unknown, today: string): StoreState {
     orders,
     disputes,
     messages,
-    events: [],
+    events: Array.isArray(s.orders) ? [] : base.events,
     session: {
       ...base.session,
       authenticated: Boolean(session.authenticated),

@@ -22,7 +22,7 @@ const ROLES: Role[] = ["client", "provider", "admin"];
 /** مبدّل مساحة العمل — ميزة عرض تجريبي فقط، ومعلنة كذلك */
 function WorkspaceSwitch({ onDone }: { onDone?: () => void }) {
   const { session, providers } = useStore();
-  const { t, pick, L } = useLang();
+  const { pick, L } = useLang();
   const router = useRouter();
   return (
     <div className="rounded-2xl border border-dashed border-line-strong bg-canvas p-2.5">
@@ -45,7 +45,7 @@ function WorkspaceSwitch({ onDone }: { onDone?: () => void }) {
               }}
               className={`h-8 rounded-lg text-xs font-semibold transition-colors ${on ? "bg-navy-800 text-white shadow-sm" : "text-muted hover:bg-surface hover:text-ink"}`}
             >
-              {t(r)}
+              {{ client: pick("عميل", "Customer"), provider: pick("مزود", "Provider"), admin: pick("إدارة", "Admin") }[r]}
             </button>
           );
         })}
@@ -245,11 +245,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
         {/* شريط العرض التجريبي — دائم وواضح */}
         <div className={`flex items-center justify-center gap-2 px-4 py-1.5 text-center text-[12px] font-medium ${role === "admin" ? "bg-warning-50 text-warning-700" : "bg-navy-800 text-white/85"}`}>
           {role === "admin" ? <ShieldAlert className="size-3.5 shrink-0" aria-hidden /> : <FlaskConical className="size-3.5 shrink-0 text-teal-300" aria-hidden />}
-          <span>
+          <span className="max-sm:hidden">
             {role === "admin"
               ? pick("لوحة إدارة تجريبية بدون مصادقة. في الإنتاج يتطلب الوصول تسجيل دخول من الخادم وصلاحيات مشرف.", "Demo admin console without authentication. In production, access requires server-side sign-in and admin permissions.")
               : pick("نسخة تجريبية — لا دفع أو تحقق حقيقي، والبيانات محفوظة في هذا المتصفح فقط.", "Demo version — no real payments or verification; data is stored in this browser only.")}
           </span>
+          <Link href="/policies" className="sm:hidden">
+            {role === "admin" ? pick("إدارة تجريبية — بدون مصادقة", "Demo admin — no authentication") : pick("نسخة تجريبية — البيانات في متصفحك فقط", "Demo — data stays in this browser")}
+          </Link>
           <Link href="/policies" className="shrink-0 underline decoration-current/40 underline-offset-2 hover:decoration-current max-sm:hidden">
             {pick("ما الذي يعمل؟", "What works?")}
           </Link>

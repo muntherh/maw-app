@@ -172,3 +172,11 @@ test("migrates v1 browser data without losing orders", () => {
   // بيانات تالفة → البيانات الأولية
   assert.equal(migrate("garbage", TODAY).orders.length, seedState(TODAY).orders.length);
 });
+
+test("v1 data without orders or messages keeps the sample conversations and activity", () => {
+  const s = migrate({ session: { authenticated: true, role: "client", providerId: "p2", name: "Sara" } }, TODAY);
+  const seed = seedState(TODAY);
+  assert.deepEqual(Object.keys(s.messages), Object.keys(seed.messages));
+  assert.equal(s.events.length, seed.events.length);
+  assert.equal(s.session.authenticated, true);
+});
