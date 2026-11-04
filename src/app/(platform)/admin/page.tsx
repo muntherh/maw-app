@@ -4,6 +4,7 @@ import { BadgeCheck, Boxes, CircleCheckBig, History, Scale } from "lucide-react"
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useAdminFlows } from "@/components/platform/admin";
+import OperationsMap from "@/components/platform/OperationsMap";
 import { Badge, Button, ButtonLink, Card, EmptyState, Metric, PageHeader, SectionHeader } from "@/components/ui";
 import { BarList } from "@/components/ui/Charts";
 import { useLang } from "@/context/LanguageContext";
@@ -142,6 +143,8 @@ export default function AdminOverview() {
           </Card>
         </div>
       </div>
+
+      <OperationsMap />
 
       <Card className="mt-6">
         <SectionHeader

@@ -18,7 +18,7 @@ import ServiceVisual from "./ServiceVisual";
 const TangleCanvas = dynamic(() => import("@/components/motion/TangleCanvas"), { ssr: false });
 const ConvergeCanvas = dynamic(() => import("@/components/motion/ConvergeCanvas"), { ssr: false });
 
-function Heading({ kicker, title, sub, light, id }: { kicker: string; title: string; sub?: string; light?: boolean; id: string }) {
+export function Heading({ kicker, title, sub, light, id }: { kicker: string; title: string; sub?: string; light?: boolean; id: string }) {
   return (
     <div className="reveal max-w-2xl">
       <div className={`type-eyebrow flex items-center gap-2.5 ${light ? "text-teal-300" : "text-teal-700"}`}>
@@ -35,7 +35,7 @@ function Heading({ kicker, title, sub, light, id }: { kicker: string; title: str
   );
 }
 
-const loginTo = (next: string) => `/login?next=${encodeURIComponent(next)}`;
+export const loginTo = (next: string) => `/login?next=${encodeURIComponent(next)}`;
 
 /* ———————————————— الخدمات ———————————————— */
 
@@ -216,7 +216,7 @@ export function Why() {
   const count = connected ? 5 + 6 : 5 * 6;
 
   return (
-    <section id="why" className="scroll-mt-16 bg-canvas py-24 md:py-32" aria-labelledby="why-title">
+    <section id="why" className="scroll-mt-16 bg-surface py-24 md:py-32" aria-labelledby="why-title">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <Heading id="why-title" kicker={L(w.kicker)} title={L(w.title)} sub={L(w.sub)} />
         <div className="mt-12 grid gap-6 md:mt-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-10">

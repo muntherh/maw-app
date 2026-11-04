@@ -108,7 +108,17 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     if (vp.width > 500) {
       await step(`landing ${lang}: network animates while visible, stops off-screen`, async () => {
         const on = await rafRate(page);
-        await page.evaluate(() => document.getElementById("how").scrollIntoView({ behavior: "instant" }));
+        // أول موضع بعد البطل لا يقترب فيه أي canvas من الشاشة (هامش أكبر من rootMargin = 120px)
+        await page.evaluate(() => {
+          const vh = window.innerHeight;
+          const canvases = [...document.querySelectorAll("canvas")].map((c) => {
+            const r = c.getBoundingClientRect();
+            return [r.top + scrollY, r.bottom + scrollY];
+          });
+          for (let y = vh; y < document.body.scrollHeight; y += 50)
+            if (canvases.every(([t, b]) => b < y - 160 || t > y + vh + 160)) return window.scrollTo({ top: y, behavior: "instant" });
+          throw new Error("no canvas-free scroll position");
+        });
         await page.waitForTimeout(600);
         const off = await rafRate(page);
         expect(on > 30, `rAF while visible = ${on.toFixed(0)}/s`);
@@ -146,6 +156,53 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     await ctx.close();
   });
 
+  await step("landing: coverage map — draws, selects cities, filters by category", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    watch(page, "coverage");
+    await page.addInitScript(() => localStorage.setItem("mawrid-lang", "en"));
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.evaluate(() => document.getElementById("coverage").scrollIntoView({ behavior: "instant" }));
+    await page.waitForTimeout(1500);
+    expect(await canvasHasInk(page, "#coverage canvas"), "map canvas did not draw");
+    const map = page.locator("#coverage");
+    await map.getByRole("button", { name: /^Nizwa/ }).click();
+    await map.getByRole("heading", { name: "Nizwa" }).waitFor();
+    expect(await map.getByText("Flatbed truck").isVisible(), "Nizwa card does not list its published resource");
+    // نزوى فيها مورد نقل فقط: تصفية التخزين تفرغ البطاقة وتعرض دعوة المزودين
+    await map.getByRole("button", { name: "Storage", exact: true }).click();
+    await map.getByRole("link", { name: "Join as a provider" }).waitFor();
+    await map.getByRole("button", { name: /^Muscat/ }).click();
+    await map.getByText("Flexible storage space").waitFor();
+    const href = await map.getByRole("link", { name: /Browse resources in Muscat/ }).getAttribute("href");
+    expect(decodeURIComponent(href || "").includes("/explore?city=Muscat&type=storage"), `browse link: ${href}`);
+    await ctx.close();
+  });
+
+  await step("landing: estimate — unit price × quantity × days, carried into the request link", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    watch(page, "estimate");
+    await page.addInitScript(() => localStorage.setItem("mawrid-lang", "en"));
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    const est = page.locator("#estimate");
+    await est.scrollIntoViewIfNeeded();
+    await est.getByText("Forklift operator").click();
+    for (const [name, n] of [["Workers", 12], ["Duration", 10]]) {
+      const r = est.getByLabel(name, { exact: true });
+      await r.focus();
+      await page.keyboard.press("Home");
+      for (let i = 1; i < n; i++) await page.keyboard.press("ArrowRight");
+    }
+    await page.waitForTimeout(1500);
+    const total = await est.locator('[aria-live="polite"]').first().textContent();
+    expect(/^3,120\.000 OMR$/.test((total || "").trim()), `total shown: ${total} (expected 26 × 12 × 10 = 3,120.000 OMR)`);
+    expect(await canvasHasInk(page, "#estimate canvas"), "unit grid did not draw");
+    const href = await est.getByRole("link", { name: /Request with these details/ }).getAttribute("href");
+    expect(decodeURIComponent(href || "").includes("/resources/r2/request?qty=12&days=10"), `request link: ${href}`);
+    await ctx.close();
+  });
+
   /* ———————— 2. رحلة كاملة عبر الأدوار ———————— */
   console.log("\nEnd-to-end workflow (English, desktop)");
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -173,6 +230,14 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     expect((await page.locator("article").count()) === 1, "search did not narrow to 1");
     await page.goto(BASE + "/explore?type=storage", { waitUntil: "networkidle" });
     expect((await page.locator("article").count()) === 2, "deep link type=storage");
+  });
+
+  await step("request flow: quantity and duration prefill from the estimate link, clamped to limits", async () => {
+    await page.goto(BASE + "/resources/r2/request?qty=12&days=10", { waitUntil: "networkidle" });
+    const nums = page.locator('input[type="number"]');
+    expect((await nums.nth(0).inputValue()) === "12" && (await nums.nth(1).inputValue()) === "10", "prefill not applied");
+    await page.goto(BASE + "/resources/r2/request?qty=999&days=x", { waitUntil: "networkidle" });
+    expect((await nums.nth(0).inputValue()) === "99" && (await nums.nth(1).inputValue()) === "1", "prefill not clamped");
   });
 
   await step("request flow: blocked provider days are refused inline", async () => {

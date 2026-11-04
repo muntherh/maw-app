@@ -250,3 +250,59 @@ body {
     animation: none !important;
   }
 }
+
+/* شريط تمرير المدى (حاسبة التكلفة): مسار يمتلئ حتى القيمة الحالية بنفس اتجاه القراءة.
+   --fill تضبطه الواجهة (0–100%). المتصفح يعكس المدى تلقائياً في RTL، فنعكس التدرج معه. */
+.range {
+  --track: linear-gradient(to right, var(--color-teal-500) var(--fill, 0%), var(--color-line) var(--fill, 0%));
+  appearance: none;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+[dir="rtl"] .range {
+  --track: linear-gradient(to left, var(--color-teal-500) var(--fill, 0%), var(--color-line) var(--fill, 0%));
+}
+.range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track);
+}
+.range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track);
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid var(--color-teal-600);
+  box-shadow: 0 2px 8px rgb(14 42 87 / 0.18);
+  transition: transform 0.15s ease;
+}
+.range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid var(--color-teal-600);
+  box-shadow: 0 2px 8px rgb(14 42 87 / 0.18);
+}
+.range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.range:focus-visible {
+  outline: none;
+}
+.range:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-teal-500);
+  outline-offset: 2px;
+}
+.range:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-teal-500);
+  outline-offset: 2px;
+}

@@ -1,5 +1,5 @@
-import { ACTIVE_STATUSES, can } from "./rules.ts";
-import type { Activity, ActivityType, Order, Role, StoreState } from "./types.ts";
+import { ACTIVE_STATUSES, can, isVisible } from "./rules.ts";
+import type { Activity, ActivityType, Order, Resource, Role, StoreState } from "./types.ts";
 
 /*
   ما يراه كل دور — نفس القواعد التي ستصبح سياسات أمان الصفوف (RLS) في قاعدة البيانات:
@@ -48,4 +48,28 @@ export const isActive = (o: Order) => ACTIVE_STATUSES.includes(o.status);
 export function lastMessage(s: StoreState, orderId: string) {
   const list = s.messages[orderId];
   return list?.length ? list[list.length - 1] : undefined;
+}
+
+/** الموارد المنشورة للعملاء (نفس قاعدة صفحة الاستكشاف) */
+export function publishedResources(s: StoreState): Resource[] {
+  const providers = new Map(s.providers.map((p) => [p.id, p]));
+  return s.resources.filter((r) => isVisible(r, providers.get(r.providerId)));
+}
+
+/** الموارد المنشورة مجمّعة حسب المدينة (بالاسم الإنجليزي كمفتاح ثابت) — تغذي خريطة التغطية */
+export function publishedByCity(s: StoreState): Record<string, Resource[]> {
+  const out: Record<string, Resource[]> = {};
+  for (const r of publishedResources(s)) (out[r.cityEn] ??= []).push(r);
+  return out;
+}
+
+/** الطلبات النشطة مجمّعة حسب مدينة المورد — خريطة العمليات في لوحة الإدارة */
+export function activeOrdersByCity(s: StoreState): Record<string, Order[]> {
+  const resources = new Map(s.resources.map((r) => [r.id, r]));
+  const out: Record<string, Order[]> = {};
+  for (const o of s.orders) {
+    const r = resources.get(o.resourceId);
+    if (r && isActive(o)) (out[r.cityEn] ??= []).push(o);
+  }
+  return out;
 }

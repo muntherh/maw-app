@@ -2,20 +2,20 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, SearchX } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { CategoryTile } from "@/components/brand";
 import { OrderSummary } from "@/components/platform/orders";
-import { Button, ButtonLink, Card, EmptyState, Field, Input, Notice, NumberStepper, PageHeader, Textarea } from "@/components/ui";
+import { Button, ButtonLink, Card, EmptyState, Field, Input, Notice, NumberStepper, PageHeader, Skeleton, Textarea } from "@/components/ui";
 import { useLang } from "@/context/LanguageContext";
 import { api, useLookups, useStore } from "@/context/StoreContext";
 import { HOME } from "@/data/nav";
 import { useCommand } from "@/hooks/useCommand";
-import { addDays, blockedOverlap, isVisible, LIMITS, todayISO, validateDraft, type Draft } from "@/lib/domain/rules";
+import { addDays, blockedOverlap, isVisible, LIMITS, parsePrefill, todayISO, validateDraft, type Draft } from "@/lib/domain/rules";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export default function RequestPage() {
+function RequestForm() {
   const { id } = useParams<{ id: string }>();
   const { settings } = useStore();
   const { resource, provider } = useLookups();
@@ -26,8 +26,9 @@ export default function RequestPage() {
   const p = provider(r?.providerId);
   const today = todayISO();
   const [step, setStep] = useState<1 | 2>(1);
-  // قيم افتراضية آمنة: وحدة واحدة، يوم واحد، يبدأ غداً، في مدينة المورد
-  const [d, setD] = useState<Draft>({ qty: 1, days: 1, date: addDays(today, 1), location: r?.city ?? "", notes: "" });
+  // قيم افتراضية آمنة: يبدأ غداً في مدينة المورد. العدد والمدة من الرابط إن وُجدا (حاسبة التكلفة) ضمن حدود الطلب، وإلا 1
+  const params = useSearchParams();
+  const [d, setD] = useState<Draft>(() => ({ ...parsePrefill(params.get("qty"), params.get("days")), date: addDays(today, 1), location: r?.city ?? "", notes: "" }));
   const [touched, setTouched] = useState<Partial<Record<keyof Draft, boolean>>>({});
   const [ack, setAck] = useState(false);
   const [ackError, setAckError] = useState(false);
@@ -316,5 +317,13 @@ export default function RequestPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function RequestPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+      <RequestForm />
+    </Suspense>
   );
 }

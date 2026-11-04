@@ -3,6 +3,7 @@
 // الرقم الوحيد المعروض (10%) هو عمولة المرحلة التجريبية المعتمدة في منطق المنصة نفسه.
 
 import type { Category } from "@/lib/domain/types";
+import type { ArForms, EnForms } from "@/lib/plural";
 
 type T = { ar: string; en: string };
 type TList = { ar: string[]; en: string[] };
@@ -11,7 +12,8 @@ export const landing = {
   nav: [
     { href: "#services", ar: "الخدمات", en: "Services" },
     { href: "#how", ar: "كيف تعمل", en: "How it works" },
-    { href: "#why", ar: "لماذا مَورِد", en: "Why MAWRID" },
+    { href: "#coverage", ar: "التغطية", en: "Coverage" },
+    { href: "#estimate", ar: "احسب التكلفة", en: "Estimate" },
     { href: "#providers", ar: "للمزودين", en: "For providers" },
   ],
   hero: {
@@ -90,6 +92,65 @@ export const landing = {
       ar: "هذا مسار العمل المقصود للمنصة. في النسخة التجريبية الحالية يتم تأكيد المزود بالانتقال إلى مساحة المزود، والدفع محاكاة فقط — لا توجد بوابة دفع أو تتبع موقع مرتبط بعد.",
       en: "This is the intended platform workflow. In the current demo, provider confirmation happens by switching to the provider workspace, and payment is simulated — no payment gateway or location tracking is connected yet.",
     },
+  },
+  coverage: {
+    kicker: { ar: "التغطية", en: "Coverage" },
+    title: { ar: "مصمَّمة لجغرافيا\nعُمان اللوجستية.", en: "Built for Oman's\nlogistics map." },
+    sub: {
+      ar: "من موانئ صحار والدقم وصلالة إلى مدن الداخل. اختر مدينة لترى الموارد المنشورة فيها، وكيف تنتقل الطلبات بين المدن.",
+      en: "From the ports of Sohar, Duqm and Salalah to the interior. Pick a city to see the resources published there and how requests move between cities.",
+    },
+    all: { ar: "الكل", en: "All" },
+    cats: {
+      employees: { ar: "القوى العاملة", en: "Workforce" },
+      shipping: { ar: "النقل", en: "Transport" },
+      storage: { ar: "التخزين", en: "Storage" },
+    } satisfies Record<Category, T>,
+    port: { ar: "ميناء", en: "Port" },
+    published: { ar: "موارد منشورة", en: "Published resources" },
+    empty: {
+      ar: "لا توجد موارد منشورة هنا في العرض التجريبي بعد. المزودون في هذه المدينة يستطيعون التسجيل ونشر خدماتهم بعد اعتماد وثائقهم.",
+      en: "No resources are published here in the demo yet. Providers in this city can register and publish once their documents are approved.",
+    },
+    browse: { ar: "تصفّح موارد", en: "Browse resources in" },
+    join: { ar: "انضم كمزود", en: "Join as a provider" },
+    auto: { ar: "جولة تلقائية", en: "Auto tour" },
+    note: {
+      ar: "المسارات والنبضات توضيحية لحركة الطلبات. أعداد الموارد من بيانات العرض التجريبي الافتراضية، وتتغير مباشرة عند اعتماد مزود أو إيقاف مورد.",
+      en: "Routes and pulses illustrate how requests move. Resource counts come from the fictional demo data and update live when a provider is approved or a resource is paused.",
+    },
+    aria: {
+      ar: "خريطة تفاعلية لسلطنة عُمان: المدن التي فيها موارد منشورة في العرض التجريبي، ومسارات توضيحية بينها.",
+      en: "Interactive map of Oman: cities with published demo resources, and illustrative routes between them.",
+    },
+    count: { ar: ["مورد واحد", "موردان", "موارد", "مورداً"] as ArForms, en: ["resource", "resources"] as EnForms },
+  },
+  estimate: {
+    kicker: { ar: "احسب التكلفة", en: "Cost estimate" },
+    title: { ar: "اعرف التكلفة\nقبل أن تطلب.", en: "Know the cost\nbefore you ask." },
+    sub: {
+      ar: "اختر المورد والعدد والمدة، وشاهد التكلفة تُحسب بنفس معادلة المنصة: سعر الوحدة × العدد × الأيام.",
+      en: "Pick a resource, a quantity and a duration, and watch the cost computed with the platform's own formula: unit price × quantity × days.",
+    },
+    resource: { ar: "المورد", en: "Resource" },
+    duration: { ar: "المدة", en: "Duration" },
+    total: { ar: "التكلفة التقديرية", en: "Estimated cost" },
+    perDay: { ar: "التكلفة اليومية", en: "Cost per day" },
+    cells: { ar: "كل خلية:", en: "Each cell:" },
+    oneDay: { ar: "ليوم واحد", en: "for one day" },
+    cta: { ar: "اطلب بهذه التفاصيل", en: "Request with these details" },
+    compare: { ar: "قارن الموارد", en: "Compare resources" },
+    none: { ar: "لا توجد موارد منشورة في هذه الفئة الآن.", en: "No resources are published in this category right now." },
+    note: {
+      ar: "تقدير من أسعار العرض التجريبي الافتراضية. السعر النهائي يظهر في الطلب ويؤكده المزود، وعمولة المنصة لا تُضاف على العميل.",
+      en: "An estimate from fictional demo prices. The final price appears in the request and is confirmed by the provider; the platform commission is never added to the customer.",
+    },
+    days: { ar: ["يوم واحد", "يومان", "أيام", "يوماً"] as ArForms, en: ["day", "days"] as EnForms },
+    units: {
+      employees: { label: { ar: "عدد العمال", en: "Workers" }, ar: ["عامل واحد", "عاملان", "عمال", "عاملاً"] as ArForms, en: ["worker", "workers"] as EnForms },
+      shipping: { label: { ar: "عدد الشحنات", en: "Shipments" }, ar: ["شحنة واحدة", "شحنتان", "شحنات", "شحنة"] as ArForms, en: ["shipment", "shipments"] as EnForms },
+      storage: { label: { ar: "وحدات التخزين", en: "Storage units" }, ar: ["وحدة واحدة", "وحدتان", "وحدات", "وحدة"] as ArForms, en: ["unit", "units"] as EnForms },
+    } satisfies Record<Category, { label: T; ar: ArForms; en: EnForms }>,
   },
   why: {
     kicker: { ar: "لماذا مَورِد", en: "Why MAWRID" },

@@ -173,6 +173,18 @@ export type Draft = { qty: number; days: number; date: string; location: string;
 
 export const LIMITS = { qty: [1, 99], days: [1, 90], location: 100, notes: 300 } as const;
 
+/**
+ * قيم مبدئية لنموذج الطلب من رابط (مثل حاسبة التكلفة: ?qty=6&days=15).
+ * أي قيمة غير صالحة أو خارج الحدود تعود للحد الأقرب أو لـ 1 — الرابط لا يستطيع تجاوز قواعد الطلب.
+ */
+export function parsePrefill(qty?: string | null, days?: string | null) {
+  const pickInt = (v: string | null | undefined, [lo, hi]: readonly [number, number]) => {
+    const n = Number.parseInt(v ?? "", 10);
+    return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
+  };
+  return { qty: pickInt(qty, LIMITS.qty), days: pickInt(days, LIMITS.days) };
+}
+
 /** أخطاء الحقول — نفس القواعد تطبقها الواجهة (فورياً) والأمر (قبل الحفظ) */
 export function validateDraft(d: Draft, today = todayISO()) {
   const e: Partial<Record<keyof Draft, "required" | "range" | "past" | "length">> = {};

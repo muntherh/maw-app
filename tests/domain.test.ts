@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { seedState } from "../src/data/seed.ts";
 import * as cmd from "../src/lib/domain/commands.ts";
 import { migrate } from "../src/lib/domain/migrate.ts";
-import { addDays, availableActions, blockedOverlap, isVisible, orderCommission, orderNet, orderTotal, providerRating, validateDraft } from "../src/lib/domain/rules.ts";
+import { activeOrdersByCity, publishedByCity, publishedResources } from "../src/lib/domain/selectors.ts";
+import { addDays, availableActions, blockedOverlap, isVisible, orderCommission, orderNet, orderTotal, parsePrefill, providerRating, validateDraft } from "../src/lib/domain/rules.ts";
 import type { Role, StoreState } from "../src/lib/domain/types.ts";
 
 const TODAY = "2026-11-01";
@@ -179,4 +180,34 @@ test("v1 data without orders or messages keeps the sample conversations and acti
   assert.deepEqual(Object.keys(s.messages), Object.keys(seed.messages));
   assert.equal(s.events.length, seed.events.length);
   assert.equal(s.session.authenticated, true);
+});
+
+test("cost estimate links prefill the request form within the order limits", () => {
+  assert.deepEqual(parsePrefill("6", "15"), { qty: 6, days: 15 });
+  assert.deepEqual(parsePrefill("500", "0"), { qty: 99, days: 1 });
+  assert.deepEqual(parsePrefill("abc", null), { qty: 1, days: 1 });
+  assert.deepEqual(parsePrefill("-3", "91"), { qty: 1, days: 90 });
+  // نفس صيغة التكلفة التي تعرضها الحاسبة وصفحة الطلب
+  assert.equal(orderTotal({ unitPrice: 16, qty: 6, days: 15 }), 1440);
+});
+
+test("coverage map counts only published resources, grouped by city", () => {
+  let s = seedState(TODAY);
+  const byCity = publishedByCity(s);
+  // سند للموارد (نزوى) لم تُعتمد بعد، فموردها لا يظهر على الخريطة
+  assert.deepEqual(byCity["Nizwa"].map((r) => r.id), ["r8"]);
+  assert.equal(Object.values(byCity).flat().length, publishedResources(s).length);
+  assert.ok(!Object.values(byCity).flat().some((r) => r.id === "r9"));
+
+  // بعد اعتماد المزود يظهر مورده المعلّق فقط بعد اعتماد المورد نفسه
+  s = unwrap(cmd.reviewProvider(as(s, "admin"), "p4", "approve", "", ctx)).state;
+  assert.equal(publishedByCity(s)["Nizwa"].length, 1);
+  s = unwrap(cmd.reviewResource(as(s, "admin"), "r9", "approve", "", ctx)).state;
+  assert.equal(publishedByCity(s)["Nizwa"].length, 2);
+
+  // خريطة العمليات: الطلبات النشطة فقط، حسب مدينة المورد
+  const active = activeOrdersByCity(seedState(TODAY));
+  const ids = Object.values(active).flat().map((o) => o.id).sort();
+  assert.deepEqual(ids, ["MW-1041", "MW-1042", "MW-1043"]);
+  assert.deepEqual(active["Sohar"].map((o) => o.id), ["MW-1041"]);
 });
