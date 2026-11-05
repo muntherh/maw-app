@@ -18,7 +18,7 @@ import ServiceVisual from "./ServiceVisual";
 const TangleCanvas = dynamic(() => import("@/components/motion/TangleCanvas"), { ssr: false });
 const ConvergeCanvas = dynamic(() => import("@/components/motion/ConvergeCanvas"), { ssr: false });
 
-export function Heading({ kicker, title, sub, light, id }: { kicker: string; title: string; sub?: string; light?: boolean; id: string }) {
+export function Heading({ kicker, title, sub, light, id, compact }: { kicker: string; title: string; sub?: string; light?: boolean; id: string; compact?: boolean }) {
   return (
     <div className="reveal max-w-2xl">
       <div className={`type-eyebrow flex items-center gap-2.5 ${light ? "text-teal-300" : "text-teal-700"}`}>
@@ -27,10 +27,10 @@ export function Heading({ kicker, title, sub, light, id }: { kicker: string; tit
         </svg>
         {kicker}
       </div>
-      <h2 id={id} className={`type-display mt-4 whitespace-pre-line text-balance ${light ? "text-white" : "text-ink"}`}>
+      <h2 id={id} className={`type-display mt-4 whitespace-pre-line text-balance ${compact ? "lg:mt-3 lg:text-[2.4rem] short:mt-2 short:text-[1.9rem] short:whitespace-normal" : ""} ${light ? "text-white" : "text-ink"}`}>
         {title}
       </h2>
-      {sub && <p className={`mt-5 max-w-xl text-base leading-relaxed md:text-lg md:leading-relaxed ${light ? "text-white/65" : "text-muted"}`}>{sub}</p>}
+      {sub && <p className={`mt-5 max-w-xl text-base leading-relaxed md:text-lg md:leading-relaxed ${compact ? "lg:mt-3 lg:text-base lg:leading-relaxed short:mt-2 short:text-sm" : ""} ${light ? "text-white/65" : "text-muted"}`}>{sub}</p>}
     </div>
   );
 }
