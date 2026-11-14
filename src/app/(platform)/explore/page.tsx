@@ -9,6 +9,8 @@ import { Button, EmptyState, Input, PageHeader, Segmented, Select, Skeleton } fr
 import { useLang } from "@/context/LanguageContext";
 import { useStore } from "@/context/StoreContext";
 import { isVisible } from "@/lib/domain/rules";
+import { distanceKm, matchesResource, normalizeSearch, validCoordinates, validRequestedArea } from "@/lib/domain/discovery";
+import type { Coordinates } from "@/lib/domain/types";
 import type { Category } from "@/lib/domain/types";
 
 type Sort = "relevance" | "price_asc" | "price_desc";
@@ -25,7 +27,21 @@ function Explore() {
   const type: Category | "all" = CATEGORIES.some((c) => c.type === rawType) ? (rawType as Category) : "all";
   const where = params.get("city") ?? "all";
   const sort = (params.get("sort") as Sort) ?? "relevance";
-  const [q, setQ] = useState(params.get("q") ?? "");
+  const q = params.get("q") ?? "";
+  const area = params.get("area") ?? "";
+  const minArea = Number(area);
+  const [position, setPosition] = useState<Coordinates>();
+  const [radius, setRadius] = useState(25);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState(false);
+  function locate() {
+    setGeoError(false);
+    if (!navigator.geolocation) { setGeoError(true); return; }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(result => {
+      setPosition({ lat: result.coords.latitude, lng: result.coords.longitude }); setLocating(false);
+    }, () => { setLocating(false); setGeoError(true); }, { timeout: 10000, maximumAge: 60000 });
+  }
 
   function update(patch: Record<string, string | null>) {
     const next = new URLSearchParams(params.toString());
@@ -38,22 +54,28 @@ function Explore() {
   }
 
   const published = useMemo(() => resources.filter((r) => isVisible(r, providers.find((p) => p.id === r.providerId))), [resources, providers]);
-  const cities = [...new Set(published.map((r) => city(r)))].sort();
-  const term = q.trim().toLowerCase();
+  const cities = [...new Map(published.map(r => [r.cityEn, r])).values()].sort((a, b) => city(a).localeCompare(city(b)));
+  const selectedCity = published.find(r => [r.city, r.cityEn].includes(where))?.cityEn ?? "all";
+  const term = normalizeSearch(q);
+
+  const matching = useMemo(() => published.filter((r) => {
+      const p = providers.find((x) => x.id === r.providerId);
+      return (where === "all" || [r.city, r.cityEn].includes(where))
+        && matchesResource(r, term, `${p?.ar ?? ""} ${p?.en ?? ""}`)
+        && (!area || (r.type === "storage" && !!r.warehouse && validRequestedArea(minArea, r.warehouse)))
+        && (!position || (validCoordinates(r.coordinates) && distanceKm(position, r.coordinates) <= radius));
+    }), [published, providers, where, term, area, minArea, position, radius]);
 
   const list = useMemo(() => {
-    const found = published.filter((r) => {
-      const p = providers.find((x) => x.id === r.providerId);
-      const hay = `${r.ar} ${r.en} ${p?.ar} ${p?.en} ${r.city} ${r.cityEn} ${r.descAr} ${r.descEn}`.toLowerCase();
-      return (type === "all" || r.type === type) && (where === "all" || city(r) === where) && (!term || hay.includes(term));
-    });
+    const found = matching.filter(r => type === "all" || r.type === type);
+    if (position) found.sort((a, b) => distanceKm(position, a.coordinates!) - distanceKm(position, b.coordinates!));
     if (sort === "price_asc") found.sort((a, b) => a.price - b.price);
     if (sort === "price_desc") found.sort((a, b) => b.price - a.price);
     return found;
-  }, [published, providers, type, where, term, sort, city]);
+  }, [matching, type, sort, position]);
 
-  const filtered = type !== "all" || where !== "all" || term;
-  const counts = (c: Category | "all") => published.filter((r) => (c === "all" || r.type === c) && (where === "all" || city(r) === where)).length;
+  const filtered = type !== "all" || where !== "all" || term || area || position;
+  const counts = (c: Category | "all") => matching.filter(r => c === "all" || r.type === c).length;
 
   return (
     <>
@@ -67,24 +89,23 @@ function Explore() {
               type="search"
               value={q}
               onChange={(e) => {
-                setQ(e.target.value);
-                update({ q: e.target.value.trim() || null });
+                update({ q: e.target.value || null });
               }}
-              placeholder={pick("ابحث بالاسم أو المزود أو المدينة", "Search by name, provider or city")}
+              placeholder={pick("ابحث بالمنطقة مثل السيب أو باسم الخدمة", "Search by name, provider or city")}
               aria-label={pick("بحث في الموارد", "Search resources")}
               className="ps-10 pe-10 [&::-webkit-search-cancel-button]:hidden"
             />
             {q && (
-              <button type="button" onClick={() => (setQ(""), update({ q: null }))} className="absolute top-1/2 end-2 grid size-7 -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-sunken" aria-label={pick("مسح البحث", "Clear search")}>
+              <button type="button" onClick={() => update({ q: null })} className="absolute top-1/2 end-2 grid size-7 -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-sunken" aria-label={pick("مسح البحث", "Clear search")}>
                 <X className="size-4" />
               </button>
             )}
           </div>
-          <Select value={where} onChange={(e) => update({ city: e.target.value })} aria-label={t("city")}>
+          <Select value={selectedCity} onChange={(e) => update({ city: e.target.value })} aria-label={t("city")}>
             <option value="all">{t("allCities")}</option>
             {cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
+              <option key={c.cityEn} value={c.cityEn}>
+                {city(c)}
               </option>
             ))}
           </Select>
@@ -93,6 +114,13 @@ function Explore() {
             <option value="price_asc">{pick("السعر: الأقل أولاً", "Price: low to high")}</option>
             <option value="price_desc">{pick("السعر: الأعلى أولاً", "Price: high to low")}</option>
           </Select>
+        </div>
+        <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
+          <label className="text-sm"><span className="mb-2 block">{pick("المساحة المطلوبة (م²)", "Required area (m²)")}</span><Input type="number" min="1" max="100000" value={area} onChange={e => update({ area: e.target.value, type: e.target.value ? "storage" : type })} placeholder={pick("مثال: 150", "e.g. 150")} /></label>
+          <Button variant="secondary" loading={locating} onClick={locate}>{pick("بالقرب مني · GPS", "Near me · GPS")}</Button>
+          {position && <><label className="text-sm"><span className="mb-2 block">{pick("نطاق البحث", "Search radius")}</span><Select value={radius} onChange={e => setRadius(Number(e.target.value))}>{[5, 10, 25, 50, 100].map(n => <option key={n} value={n}>{n} {pick("كم", "km")}</option>)}</Select></label><Button variant="secondary" onClick={() => setPosition(undefined)}>{pick("إلغاء الموقع", "Clear location")}</Button></>}
+          <p className="w-full text-xs text-muted">{pick("الأعداد تخص العروض المسجلة في مورد فقط. بيانات المستودعات الحالية تجريبية. الموقع يُستخدم للبحث ولا يُحفظ.", "Counts cover listings in Mawrid only. Current warehouses are demo data. Your location is used for this search and is not saved.")}</p>
+          {geoError && <p role="alert" className="w-full text-sm text-danger-700">{pick("تعذر تحديد موقعك. اسمح بالوصول أو ابحث باسم المنطقة.", "Could not locate you. Allow location access or search by area.")}</p>}
         </div>
         <Segmented
           label={pick("الفئة", "Category")}
@@ -108,10 +136,10 @@ function Explore() {
 
       <div className="mb-4 flex items-center justify-between text-sm text-muted" aria-live="polite">
         <span>
-          <b className="num text-ink">{list.length}</b> {pick("نتيجة", list.length === 1 ? "result" : "results")}
+          <b className="num text-ink">{list.length}</b> {pick("نتيجة", list.length === 1 ? "result" : "results")} · {list.filter(r => r.type === "storage").length} {pick("مستودع مطابق", "matching warehouses")}
         </span>
         {filtered && (
-          <button type="button" onClick={() => (setQ(""), router.replace(path, { scroll: false }))} className="font-semibold text-navy-700 hover:text-teal-700">
+          <button type="button" onClick={() => (setPosition(undefined), setGeoError(false), router.replace(path, { scroll: false }))} className="font-semibold text-navy-700 hover:text-teal-700">
             {pick("مسح الفلاتر", "Clear filters")}
           </button>
         )}
@@ -120,7 +148,7 @@ function Explore() {
       {list.length ? (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((r) => (
-            <ResourceCard key={r.id} r={r} />
+            <div key={r.id}>{position && r.coordinates && <p className="mb-2 text-xs text-muted">{distanceKm(position, r.coordinates).toFixed(1)} {pick("كم بخط مستقيم", "km straight-line distance")}</p>}<ResourceCard r={r} /></div>
           ))}
         </div>
       ) : (
@@ -130,7 +158,7 @@ function Explore() {
             title={pick("لا توجد موارد مطابقة", "No matching resources")}
             body={pick("جرّب مدينة أخرى أو فئة مختلفة. الموارد تظهر فقط بعد اعتماد مزوديها.", "Try another city or category. Resources only appear once their providers are approved.")}
             action={
-              <Button variant="secondary" onClick={() => (setQ(""), router.replace(path, { scroll: false }))}>
+              <Button variant="secondary" onClick={() => (setPosition(undefined), setGeoError(false), router.replace(path, { scroll: false }))}>
                 {pick("عرض كل الموارد", "Show all resources")}
               </Button>
             }

@@ -169,14 +169,14 @@ export const occupies = (o: Order, iso: string) =>
 
 /* ———————————————— التحقق من مدخلات الطلب ———————————————— */
 
-export type Draft = { qty: number; days: number; date: string; location: string; notes: string };
+export type Draft = { qty: number; days: number; date: string; location: string; notes: string; requestedArea?: number };
 
 export const LIMITS = { qty: [1, 99], days: [1, 90], location: 100, notes: 300 } as const;
 
 /** أخطاء الحقول — نفس القواعد تطبقها الواجهة (فورياً) والأمر (قبل الحفظ) */
-export function validateDraft(d: Draft, today = todayISO()) {
+export function validateDraft(d: Draft, today = todayISO(), maxQty: number = LIMITS.qty[1]) {
   const e: Partial<Record<keyof Draft, "required" | "range" | "past" | "length">> = {};
-  if (!Number.isInteger(d.qty) || d.qty < LIMITS.qty[0] || d.qty > LIMITS.qty[1]) e.qty = "range";
+  if (!Number.isInteger(d.qty) || d.qty < LIMITS.qty[0] || d.qty > maxQty) e.qty = "range";
   if (!Number.isInteger(d.days) || d.days < LIMITS.days[0] || d.days > LIMITS.days[1]) e.days = "range";
   if (!d.date) e.date = "required";
   else if (d.date < today) e.date = "past";

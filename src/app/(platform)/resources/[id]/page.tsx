@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, BadgeCheck, CalendarClock, MapPin, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CategoryTile } from "@/components/brand";
+import { ResourcePhoto, WarehouseFacts, ResourceLocation, ServiceFeedback } from "@/components/platform/WarehouseDetails";
 import { RatingInline } from "@/components/platform/resources";
 import { ButtonLink, Card, EmptyState, HexAvatar, Notice } from "@/components/ui";
 import { useLang } from "@/context/LanguageContext";
@@ -46,7 +46,7 @@ export default function ResourcePage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
-          <CategoryTile type={r.type} seed={r.id} className="h-40 md:h-56" />
+          <ResourcePhoto r={r} className="h-56 md:h-80" />
           <div className="p-6 md:p-8">
             <div className="text-xs font-semibold text-teal-700">{L(svc.name)}</div>
             <h1 className="type-title mt-2 text-ink">{L(r)}</h1>
@@ -59,10 +59,11 @@ export default function ResourcePage() {
                 <MapPin className="size-4" aria-hidden />
                 {city(r)}
               </span>
-              <RatingInline providerId={r.providerId} />
+              <span>{pick("تقييم الخدمة: ", "Service: ")}<RatingInline providerId={r.providerId} resourceId={r.id} /></span>
             </div>
             <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-ink-2">{isAr ? r.descAr : r.descEn}</p>
 
+            <WarehouseFacts r={r} /><ResourceLocation r={r} />
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl bg-canvas p-4">
                 <div className="text-xs font-semibold text-subtle">{L(landing.services.specifyLabel)}</div>
@@ -76,6 +77,7 @@ export default function ResourcePage() {
 
             <div className="mt-8 border-t border-line pt-6">
               <h2 className="text-sm font-bold text-ink">{pick("عن المزود", "About the provider")}</h2>
+              <div className="mt-2"><RatingInline providerId={r.providerId} /></div>
               <div className="mt-4 flex flex-wrap items-center gap-4">
                 <HexAvatar name={L(p)} size={48} />
                 <div className="min-w-0 flex-1">
@@ -96,6 +98,7 @@ export default function ResourcePage() {
                 </dl>
               </div>
               <p className="mt-4 text-xs text-subtle">{t("demoDisclaimer")}</p>
+              <ServiceFeedback r={r} />
             </div>
           </div>
         </div>

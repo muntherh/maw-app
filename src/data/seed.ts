@@ -23,6 +23,14 @@ export const seedProviders = (today: string): Provider[] => [
 const r = (x: Omit<Resource, "active">): Resource => ({ ...x, active: true });
 
 export const seedResources: Resource[] = [
+  r({ id: "demo-seeb-1", providerId: "p3", type: "storage", ar: "مستودع السيب — نموذج تجريبي", en: "Seeb warehouse — demo",
+    city: "السيب", cityEn: "Seeb", price: 0.3, unitAr: "م² / يوم", unitEn: "m² / day", status: "approved",
+    descAr: "مستودع افتراضي لتجربة البحث وطلب المساحات. الموقع تقريبي والصورة توضيحية.", descEn: "Sample warehouse for search and area requests. Approximate location and illustrative image.",
+    coordinates: { lat: 23.65, lng: 58.18 }, warehouse: { totalArea: 1200, availableArea: 450, areaPerUnit: 1 }, photos: [{ url: "/warehouses/illustration.webp", kind: "ai" }] }),
+  r({ id: "demo-seeb-2", providerId: "p3", type: "storage", ar: "مستودع المعبيلة — نموذج تجريبي", en: "Mabela warehouse — demo",
+    city: "السيب", cityEn: "Seeb", price: 0.25, unitAr: "م² / يوم", unitEn: "m² / day", status: "approved",
+    descAr: "مساحة تخزين افتراضية في المعبيلة، السيب. الموقع تقريبي والصورة توضيحية.", descEn: "Sample storage in Mabela, Seeb. Approximate location and illustrative image.",
+    coordinates: { lat: 23.63, lng: 58.12 }, warehouse: { totalArea: 800, availableArea: 200, areaPerUnit: 1 }, photos: [{ url: "/warehouses/illustration.webp", kind: "ai" }] }),
   r({
     id: "r1", providerId: "p1", type: "employees", ar: "عمال تحميل وتفريغ", en: "Loading & unloading crew",
     city: "مسقط", cityEn: "Muscat", price: 16, unitAr: "عامل / يوم", unitEn: "worker / day", status: "approved",
@@ -140,6 +148,7 @@ export function seedState(today: string): StoreState {
 
   return {
     version: 2,
+    catalogRevision: 1,
     providers: seedProviders(today),
     resources: seedResources,
     orders,

@@ -172,7 +172,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     await page.waitForURL(/q=Refrigerated/);
     expect((await page.locator("article").count()) === 1, "search did not narrow to 1");
     await page.goto(BASE + "/explore?type=storage", { waitUntil: "networkidle" });
-    expect((await page.locator("article").count()) === 2, "deep link type=storage");
+    expect((await page.locator("article").count()) === 4, "deep link type=storage");
   });
 
   await step("request flow: blocked provider days are refused inline", async () => {
