@@ -7,10 +7,11 @@ import { project } from "./omanGeo";
 type T = { ar: string; en: string };
 
 /** side: جهة التسمية من النقطة (جهة فيزيائية ثابتة لا تنعكس مع الاتجاه، لأن الخريطة لا تنعكس) */
-export type CoverageCity = { id: string; name: T; port?: T; lon: number; lat: number; side: "left" | "right" | "top" | "bottom" };
+/** includes: مدن أخرى تُحسب مواردها ضمن هذه النقطة (ولايات قريبة من نفس المحافظة) */
+export type CoverageCity = { id: string; name: T; port?: T; lon: number; lat: number; side: "left" | "right" | "top" | "bottom"; includes?: string[] };
 
 export const COVERAGE_CITIES: CoverageCity[] = [
-  { id: "Muscat", name: { ar: "مسقط", en: "Muscat" }, lon: 58.41, lat: 23.59, side: "right" },
+  { id: "Muscat", name: { ar: "مسقط", en: "Muscat" }, lon: 58.41, lat: 23.59, side: "right", includes: ["Seeb"] },
   { id: "Barka", name: { ar: "بركاء", en: "Barka" }, lon: 57.89, lat: 23.68, side: "top" },
   { id: "Sohar", name: { ar: "صحار", en: "Sohar" }, port: { ar: "ميناء صحار", en: "Port of Sohar" }, lon: 56.71, lat: 24.35, side: "left" },
   { id: "Nizwa", name: { ar: "نزوى", en: "Nizwa" }, lon: 57.53, lat: 22.93, side: "left" },
@@ -39,3 +40,8 @@ export const AREA_LABELS: { name: T; lon: number; lat: number; sea?: boolean }[]
 ];
 
 export const cityPoint = (c: { lon: number; lat: number }) => project(c.lon, c.lat);
+
+/** موارد نقطة على الخريطة: المدينة نفسها وما تضمّه من ولايات */
+export function cityItems<T>(byCity: Record<string, T[]>, c: CoverageCity): T[] {
+  return [c.id, ...(c.includes ?? [])].flatMap((k) => byCity[k] ?? []);
+}

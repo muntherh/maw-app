@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, SearchX } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { WarehouseFacts } from "@/components/platform/WarehouseDetails";
+import { areaQuantity, validRequestedArea } from "@/lib/domain/discovery";
 import { CategoryTile } from "@/components/brand";
 import { OrderSummary } from "@/components/platform/orders";
 import { Button, ButtonLink, Card, EmptyState, Field, Input, Notice, NumberStepper, PageHeader, Skeleton, Textarea } from "@/components/ui";
@@ -26,9 +28,13 @@ function RequestForm() {
   const p = provider(r?.providerId);
   const today = todayISO();
   const [step, setStep] = useState<1 | 2>(1);
-  // قيم افتراضية آمنة: يبدأ غداً في مدينة المورد. العدد والمدة من الرابط إن وُجدا (حاسبة التكلفة) ضمن حدود الطلب، وإلا 1
+  // قيم افتراضية آمنة: يبدأ غداً في مدينة المورد. العدد والمدة من الرابط إن وُجدا (حاسبة التكلفة) ضمن حدود الطلب، وإلا 1.
+  // المستودعات المسعّرة بالمساحة تبدأ بوحدة مساحة واحدة — كميتها تُحسب من المساحة لا من الرابط.
   const params = useSearchParams();
-  const [d, setD] = useState<Draft>(() => ({ ...parsePrefill(params.get("qty"), params.get("days")), date: addDays(today, 1), location: r?.city ?? "", notes: "" }));
+  const [d, setD] = useState<Draft>(() => {
+    const prefill = parsePrefill(params.get("qty"), params.get("days"));
+    return { qty: r?.warehouse ? 1 : prefill.qty, days: prefill.days, date: addDays(today, 1), location: r?.city ?? "", notes: "", requestedArea: r?.warehouse?.areaPerUnit };
+  });
   const [touched, setTouched] = useState<Partial<Record<keyof Draft, boolean>>>({});
   const [ack, setAck] = useState(false);
   const [ackError, setAckError] = useState(false);
@@ -37,7 +43,8 @@ function RequestForm() {
   const Arrow = isAr ? ArrowLeft : ArrowRight;
   const Back = isAr ? ArrowRight : ArrowLeft;
 
-  const errors = validateDraft(d, today);
+  const errors = validateDraft(d, today, r?.warehouse ? 100000 : 99);
+  const areaValid = !r?.warehouse || validRequestedArea(d.requestedArea, r.warehouse);
   const blocked = blockedOverlap(p, d.date, d.days);
 
   if (!r || !isVisible(r, p))
@@ -66,10 +73,10 @@ function RequestForm() {
     return pick("النص أطول من المسموح", "Too long");
   };
 
-  const step1Valid = !Object.keys(errors).length && !blocked.length;
+  const step1Valid = !Object.keys(errors).length && !blocked.length && areaValid;
 
   function next() {
-    setTouched({ qty: true, days: true, date: true, location: true, notes: true });
+    setTouched({ qty: true, days: true, date: true, location: true, notes: true, requestedArea: true });
     if (!step1Valid) {
       document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
       return;
@@ -178,13 +185,16 @@ function RequestForm() {
           </ol>
 
           <div className="p-5 md:p-7">
+            <WarehouseFacts r={r} />
             <AnimatePresence mode="wait" initial={false}>
               {step === 1 ? (
                 <motion.div key="s1" initial={{ opacity: 0, x: isAr ? 16 : -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: isAr ? -16 : 16 }} transition={{ duration: 0.22, ease: EASE }} className="space-y-6">
                   <div className="grid gap-5 sm:grid-cols-2">
-                    <Field label={qtyLabel} error={msg("qty")}>
+                    {r.warehouse ? <Field label={pick("المساحة التي تحتاجها (م²)", "Area you need (m²)")} error={!areaValid && touched.requestedArea ? pick("أدخل مساحة موجبة ضمن المتاح، مع احتساب وحدات التسعير الكاملة.", "Enter a positive area within availability, allowing for whole pricing units.") : undefined} hint={pick(`سعر الوحدة يغطي ${r.warehouse.areaPerUnit} م² في اليوم. تُقرّب المساحة إلى وحدة كاملة.`, `Each daily pricing unit covers ${r.warehouse.areaPerUnit} m². Area is rounded up to whole units.`)}>
+                      <Input type="number" inputMode="decimal" min="1" step="any" max={r.warehouse.availableArea} value={d.requestedArea ?? ""} aria-invalid={!areaValid && touched.requestedArea || undefined} onChange={e => { const area = Number(e.target.value); setD(x => ({ ...x, requestedArea: e.target.value ? area : undefined, qty: areaQuantity(area, r.warehouse!) })); }} onBlur={() => setTouched(x => ({ ...x, requestedArea: true }))} />
+                    </Field> : <Field label={qtyLabel} error={msg("qty")}>
                       <NumberStepper label={qtyLabel} value={d.qty} min={LIMITS.qty[0]} max={LIMITS.qty[1]} onChange={(v) => set("qty", v)} />
-                    </Field>
+                    </Field>}
                     <Field label={pick("المدة بالأيام", "Duration (days)")} error={msg("days")}>
                       <NumberStepper label={pick("المدة", "duration")} value={d.days} min={LIMITS.days[0]} max={LIMITS.days[1]} onChange={(v) => set("days", v)} />
                     </Field>
@@ -226,7 +236,7 @@ function RequestForm() {
               ) : (
                 <motion.div key="s2" initial={{ opacity: 0, x: isAr ? 16 : -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: isAr ? -16 : 16 }} transition={{ duration: 0.22, ease: EASE }} className="space-y-6">
                   <div className="rounded-2xl border border-line p-1 px-4">
-                    <OrderSummary o={{ ...d, resourceId: r.id, providerId: r.providerId, unitPrice: r.price, feeRate: settings.feeRate }} />
+                    <OrderSummary o={{ ...d, warehouseTotalArea: r.warehouse?.totalArea, resourceId: r.id, providerId: r.providerId, unitPrice: r.price, feeRate: settings.feeRate }} />
                   </div>
                   {d.notes && (
                     <div className="rounded-xl bg-canvas p-4 text-sm leading-relaxed text-ink-2">

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand";
+import FullscreenToggle from "@/components/FullscreenToggle";
 import { ButtonLink } from "@/components/ui/Button";
 import { useLang } from "@/context/LanguageContext";
 import { landing } from "@/data/landing";
@@ -73,6 +74,7 @@ export default function Navbar() {
           </ul>
 
           <div className="flex items-center gap-1.5">
+            <FullscreenToggle className={`grid size-9 place-items-center rounded-xl transition-colors ${solid ? "text-navy-700 hover:bg-sunken" : "text-white hover:bg-white/10"}`} />
             <button
               type="button"
               onClick={toggle}

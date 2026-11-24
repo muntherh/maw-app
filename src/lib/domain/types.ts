@@ -32,7 +32,14 @@ export type Provider = {
   blocked: string[];
 };
 
+export type Warehouse = { totalArea: number; availableArea: number; areaPerUnit: number };
+export type Coordinates = { lat: number; lng: number };
+export type ResourcePhoto = { url: string; kind: "real" | "ai" };
+
 export type Resource = {
+  warehouse?: Warehouse;
+  coordinates?: Coordinates;
+  photos?: ResourcePhoto[];
   id: string;
   providerId: string;
   type: Category;
@@ -65,6 +72,8 @@ export type OrderStatus =
 export type OrderEvent = { status: OrderStatus; at: string; by: Role; note?: string };
 
 export type Order = {
+  requestedArea?: number;
+  warehouseTotalArea?: number;
   id: string;
   resourceId: string;
   providerId: string;
@@ -78,6 +87,7 @@ export type Order = {
   paid: boolean;
   review: number;
   reviewText?: string;
+  reviewedAt?: string;
   /** تاريخ الإنشاء YYYY-MM-DD */
   created: string;
   /** لقطة من السعر ونسبة العمولة وقت الطلب — تعديل السعر لاحقاً لا يغيّر الطلبات السابقة */
@@ -165,6 +175,7 @@ export type Session = {
 
 export type StoreState = {
   version: 2;
+  catalogRevision?: number;
   providers: Provider[];
   resources: Resource[];
   orders: Order[];

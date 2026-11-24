@@ -8,7 +8,7 @@ import { CATEGORIES, NodeGlyph } from "@/components/brand";
 import { ButtonLink } from "@/components/ui/Button";
 import { useLang } from "@/context/LanguageContext";
 import { useStore } from "@/context/StoreContext";
-import { COVERAGE_CITIES } from "@/data/coverage";
+import { COVERAGE_CITIES, cityItems } from "@/data/coverage";
 import { landing } from "@/data/landing";
 import { publishedByCity } from "@/lib/domain/selectors";
 import type { Category } from "@/lib/domain/types";
@@ -40,7 +40,7 @@ export default function Coverage() {
   const data = useMemo(
     () =>
       COVERAGE_CITIES.map((city) => {
-        const list = byCity[city.id] ?? [];
+        const list = cityItems(byCity, city);
         return { id: city.id, count: list.length, cats: [...new Set(list.map((r) => r.type))] };
       }),
     [byCity],
@@ -58,7 +58,7 @@ export default function Coverage() {
   }, [touring, inView, data, focus]);
 
   const city = COVERAGE_CITIES.find((x) => x.id === selected)!;
-  const all = byCity[selected] ?? [];
+  const all = cityItems(byCity, city);
   const list = all.filter((r) => focus === "all" || r.type === focus);
   const choose = (id: string) => {
     setTouring(false);

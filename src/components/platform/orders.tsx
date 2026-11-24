@@ -82,7 +82,7 @@ export function OrderTimeline({ o }: { o: Order }) {
 }
 
 /** ملخص الطلب. withSettlement: إظهار العمولة وصافي المزود (للمزود والإدارة) */
-export function OrderSummary({ o, withSettlement }: { o: Pick<Order, "qty" | "days" | "date" | "location" | "resourceId" | "providerId" | "unitPrice" | "feeRate">; withSettlement?: boolean }) {
+export function OrderSummary({ o, withSettlement }: { o: Pick<Order, "qty" | "days" | "date" | "location" | "resourceId" | "providerId" | "unitPrice" | "feeRate"> & Partial<Pick<Order, "requestedArea" | "warehouseTotalArea">>; withSettlement?: boolean }) {
   const { t, L, money, date, pick, isAr } = useLang();
   const { resource, provider } = useLookups();
   const r = resource(o.resourceId);
@@ -90,6 +90,8 @@ export function OrderSummary({ o, withSettlement }: { o: Pick<Order, "qty" | "da
     <dl>
       <Row label={pick("المورد", "Resource")}>{L(r)}</Row>
       <Row label={t("providerName")}>{L(provider(o.providerId))}</Row>
+      {o.requestedArea !== undefined && <Row label={pick("المساحة المطلوبة", "Requested area")}>{o.requestedArea} {pick("م²", "m²")}</Row>}
+      {o.warehouseTotalArea !== undefined && <Row label={pick("مساحة المستودع الكلية عند الطلب", "Total warehouse area at request")}>{o.warehouseTotalArea} {pick("م²", "m²")}</Row>}
       <Row label={pick("الكمية × المدة", "Quantity × duration")}>
         <span className="num">
           {o.qty} × {o.days} {pick("يوم", o.days === 1 ? "day" : "days")}
@@ -239,7 +241,7 @@ export function useClientFlows() {
         open={Boolean(rateId)}
         onClose={() => setRateId(null)}
         title={pick("كيف كانت الخدمة؟", "How was the service?")}
-        description={pick("تقييمك يظهر للمزود ويُحتسب في متوسط تقييمه داخل العرض التجريبي.", "Your rating is shown to the provider and counts toward their average in the demo.")}
+        description={pick("تقييمك وتعليقك يظهران في صفحة الخدمة ولوحة المزود، ويُحتسب التقييم في متوسط الخدمة والمزود داخل العرض التجريبي.", "Your rating and feedback appear on the service and provider dashboard, and count toward the service and provider averages in this demo.")}
         size="sm"
         footer={
           <>

@@ -8,7 +8,7 @@ import { NodeGlyph } from "@/components/brand";
 import { StatusBadge } from "@/components/ui";
 import { useLang } from "@/context/LanguageContext";
 import { useLookups, useStore } from "@/context/StoreContext";
-import { COVERAGE_CITIES } from "@/data/coverage";
+import { COVERAGE_CITIES, cityItems } from "@/data/coverage";
 import { orderTotal } from "@/lib/domain/rules";
 import { activeOrdersByCity, publishedByCity } from "@/lib/domain/selectors";
 import type { Category } from "@/lib/domain/types";
@@ -29,7 +29,7 @@ export default function OperationsMap() {
   const { L, pick, isAr, money } = useLang();
   const byCity = useMemo(() => activeOrdersByCity(s), [s]);
   const published = useMemo(() => publishedByCity(s), [s]);
-  const busiest = useMemo(() => COVERAGE_CITIES.map((c) => c.id).sort((a, b) => (byCity[b]?.length ?? 0) - (byCity[a]?.length ?? 0))[0], [byCity]);
+  const busiest = useMemo(() => COVERAGE_CITIES.map((c) => c.id).sort((a, b) => cityItems(byCity, COVERAGE_CITIES.find((c) => c.id === b)!).length - cityItems(byCity, COVERAGE_CITIES.find((c) => c.id === a)!).length)[0], [byCity]);
   const [picked, setPicked] = useState<string | null>(null);
   const selected = picked ?? busiest;
   const Arrow = isAr ? ArrowLeft : ArrowRight;
@@ -38,14 +38,14 @@ export default function OperationsMap() {
   const data = useMemo(
     () =>
       COVERAGE_CITIES.map((c) => {
-        const list = byCity[c.id] ?? [];
+        const list = cityItems(byCity, c);
         return { id: c.id, count: list.length, cats: [...new Set(list.map((o) => s.resources.find((r) => r.id === o.resourceId)?.type).filter((x): x is Category => !!x))] };
       }),
     [byCity, s.resources],
   );
 
   const city = COVERAGE_CITIES.find((c) => c.id === selected)!;
-  const orders = byCity[selected] ?? [];
+  const orders = cityItems(byCity, city);
   const total = Object.values(byCity).reduce((a, l) => a + l.length, 0);
   const cityCount = data.filter((d) => d.count).length;
 
@@ -70,7 +70,7 @@ export default function OperationsMap() {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-display text-lg font-semibold">{L(city.name)}</h3>
               <span className="text-xs text-white/50">
-                {pick("موارد منشورة", "Published resources")}: <span className="num font-semibold text-white/80">{published[selected]?.length ?? 0}</span>
+                {pick("موارد منشورة", "Published resources")}: <span className="num font-semibold text-white/80">{cityItems(published, city).length}</span>
               </span>
             </div>
             {orders.length ? (

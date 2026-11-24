@@ -25,7 +25,12 @@ export function migrate(raw: unknown, today: string): StoreState {
   const base = seedState(today);
   if (!raw || typeof raw !== "object") return base;
   const s = raw as Loose;
-  if (s.version === 2) return { ...base, ...(s as unknown as StoreState), settings: { ...base.settings, ...((s.settings as object) ?? {}) }, session: { ...base.session, ...((s.session as object) ?? {}) } };
+  if (s.version === 2) {
+    const saved = s as unknown as StoreState;
+    const resources = Array.isArray(saved.resources) ? saved.resources : base.resources;
+    return { ...base, ...(s as unknown as StoreState), settings: { ...base.settings, ...((s.settings as object) ?? {}) }, session: { ...base.session, ...((s.session as object) ?? {}) },
+      resources: saved.catalogRevision ? resources : [...resources, ...base.resources.filter(r => r.id.startsWith("demo-seeb-") && !resources.some(x => x.id === r.id))], catalogRevision: 1 };
+  }
 
   const resources: Resource[] = Array.isArray(s.resources)
     ? (s.resources as Loose[]).map((r) => ({ ...(r as unknown as Resource), active: r.active === false ? false : true }))

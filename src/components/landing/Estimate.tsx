@@ -91,7 +91,8 @@ export default function Estimate() {
   const [days, setDays] = useState(5);
   const Arrow = isAr ? ArrowLeft : ArrowRight;
 
-  const options = published.filter((r) => r.type === cat);
+  // المستودعات المسعّرة بالمتر المربع تُحسب بالمساحة في صفحة طلبها، لا بوحدات هذه الحاسبة
+  const options = published.filter((r) => r.type === cat && !r.warehouse);
   const res = options.find((r) => r.id === pickId) ?? options[0];
   const unit = e.units[cat];
   const qtyText = isAr ? arCount(qty, unit.ar) : enCount(qty, unit.en);

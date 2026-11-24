@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Logo, Mark } from "@/components/brand";
 import CommandPalette from "@/components/shell/CommandPalette";
+import FullscreenToggle from "@/components/FullscreenToggle";
 import Notifications from "@/components/shell/Notifications";
 import { HexAvatar, Kbd, Select, Skeleton } from "@/components/ui";
 import { Drawer } from "@/components/ui/Overlay";
@@ -270,6 +271,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <button type="button" onClick={() => setPalette(true)} className="grid size-10 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-sunken lg:hidden" aria-label={pick("بحث", "Search")}>
               <Search className="size-[18px]" />
             </button>
+            <FullscreenToggle className="grid size-10 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-sunken" />
             <Notifications />
             <button type="button" onClick={toggle} lang={isAr ? "en" : "ar"} className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-navy-700 transition-colors hover:bg-sunken max-sm:hidden">
               <Languages className="size-4" aria-hidden />

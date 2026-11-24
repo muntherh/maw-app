@@ -156,6 +156,25 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     await ctx.close();
   });
 
+  await step("full screen button enters and exits full screen (landing and platform)", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    watch(page, "fullscreen");
+    await page.addInitScript(() => localStorage.setItem("mawrid-lang", "en"));
+    await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Full screen" }).click();
+    await page.waitForFunction(() => !!document.fullscreenElement);
+    await page.getByRole("button", { name: "Exit full screen" }).click();
+    await page.waitForFunction(() => !document.fullscreenElement);
+    await page.goto(BASE + "/explore", { waitUntil: "networkidle" });
+    await page.waitForURL(/\/login\?next=/);
+    await page.getByLabel("Your name").fill("Booth demo");
+    await page.getByRole("button", { name: /Continue/ }).click();
+    await page.waitForURL(/\/explore$/);
+    expect((await page.getByRole("button", { name: "Full screen" }).count()) > 0, "no full screen button in the platform header");
+    await ctx.close();
+  });
+
   await step("landing: coverage map — draws, selects cities, filters by category", async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
@@ -229,7 +248,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     await page.waitForURL(/q=Refrigerated/);
     expect((await page.locator("article").count()) === 1, "search did not narrow to 1");
     await page.goto(BASE + "/explore?type=storage", { waitUntil: "networkidle" });
-    expect((await page.locator("article").count()) === 2, "deep link type=storage");
+    expect((await page.locator("article").count()) === 4, "deep link type=storage");
   });
 
   await step("request flow: quantity and duration prefill from the estimate link, clamped to limits", async () => {

@@ -1,3 +1,4 @@
+import { areaQuantity, validCoordinates, validPhotoUrl, validRequestedArea, validWarehouse } from "./discovery.ts";
 import { blockedOverlap, can, isVisible, nextStatus, providerVerified, validateDraft, type Draft, type OrderAction } from "./rules.ts";
 import type { Activity, ActivityType, Category, ErrorCode, Order, Provider, Resource, Result, Role, Session, Settings, StoreState } from "./types.ts";
 
@@ -86,7 +87,11 @@ export function createOrder(s: StoreState, resourceId: string, d: Draft, ctx: Ct
   const p = s.providers.find((x) => x.id === r?.providerId);
   if (!r) return fail("not_found");
   if (!isVisible(r, p)) return fail("not_visible");
-  const errors = validateDraft(d, ctx.today);
+  const errors = validateDraft(d, ctx.today, r.warehouse ? 100000 : 99);
+  if (r.type === "storage" && r.warehouse) {
+    if (!validRequestedArea(d.requestedArea, r.warehouse)) return fail("validation", "requestedArea");
+    if (d.qty !== areaQuantity(d.requestedArea!, r.warehouse)) return fail("validation", "qty");
+  }
   const first = Object.keys(errors)[0];
   if (first) return fail("validation", first);
   if (blockedOverlap(p, d.date, d.days).length) return fail("dates_blocked", "date");
@@ -95,6 +100,8 @@ export function createOrder(s: StoreState, resourceId: string, d: Draft, ctx: Ct
   const order: Order = {
     id,
     resourceId,
+    requestedArea: r.warehouse ? d.requestedArea : undefined,
+    warehouseTotalArea: r.warehouse?.totalArea,
     providerId: r.providerId,
     qty: d.qty,
     days: d.days,
@@ -162,7 +169,8 @@ export function rateOrder(s: StoreState, orderId: string, stars: number, text: s
   if (!o) return fail("not_found");
   if (!can(o, "rate", role(s))) return fail("invalid_transition");
   if (!Number.isInteger(stars) || stars < 1 || stars > 5) return fail("validation", "stars");
-  const next = mapOrder(s, orderId, (x) => ({ ...x, review: stars, reviewText: text.trim() || undefined }));
+  if (text.trim().length > 300) return fail("validation", "text");
+  const next = mapOrder(s, orderId, (x) => ({ ...x, review: stars, reviewedAt: ctx.now, reviewText: text.trim() || undefined }));
   return ok(log(next, ctx, "order.reviewed", orderId, { providerId: o.providerId, note: String(stars) }), undefined);
 }
 
@@ -205,7 +213,7 @@ export function submitDocument(s: StoreState, fileName: string, ctx: Ctx): Resul
   return ok(log(next, ctx, "provider.document_submitted", p.id, { providerId: p.id }), undefined);
 }
 
-export type ResourceInput = { id?: string; ar: string; en: string; price: number; city: string; cityEn: string; descAr: string; descEn: string };
+export type ResourceInput = { id?: string; ar: string; en: string; price: number; city: string; cityEn: string; descAr: string; descEn: string; warehouse?: Resource["warehouse"]; coordinates?: Resource["coordinates"]; photos?: Resource["photos"] };
 
 export function saveResource(s: StoreState, input: ResourceInput, ctx: Ctx): Result<string> {
   const p = currentProvider(s);
@@ -214,12 +222,19 @@ export function saveResource(s: StoreState, input: ResourceInput, ctx: Ctx): Res
   if (!input.en.trim()) return fail("validation", "en");
   if (!(input.price > 0) || input.price > 10000) return fail("validation", "price");
   if (!input.city.trim()) return fail("validation", "city");
+  if (input.coordinates && !validCoordinates(input.coordinates)) return fail("validation", "coordinates");
+  if (p.type === "storage" && !validWarehouse(input.warehouse)) return fail("validation", "warehouse");
+  if (input.photos && (input.photos.length > 5 || input.photos.some(photo => !validPhotoUrl(photo.url) || !["real", "ai"].includes(photo.kind)))) return fail("validation", "photos");
   const units: Record<Category, [string, string]> = {
     employees: ["عامل / يوم", "worker / day"],
     shipping: ["شحنة / يوم", "shipment / day"],
     storage: ["وحدة / يوم", "unit / day"],
   };
   const clean = {
+    warehouse: p.type === "storage" ? input.warehouse : undefined,
+    coordinates: input.coordinates,
+    photos: input.photos ?? [],
+    ...(p.type === "storage" && input.warehouse ? { unitAr: `${input.warehouse.areaPerUnit} م² / يوم`, unitEn: `${input.warehouse.areaPerUnit} m² / day` } : {}),
     ar: input.ar.trim(),
     en: input.en.trim(),
     price: Math.round(input.price * 1000) / 1000,
@@ -243,8 +258,8 @@ export function saveResource(s: StoreState, input: ResourceInput, ctx: Ctx): Res
     ...clean,
     descAr: clean.descAr || "مورد أُضيف في العرض التجريبي.",
     descEn: clean.descEn || "Resource added in the demo.",
-    unitAr: units[p.type][0],
-    unitEn: units[p.type][1],
+    unitAr: clean.unitAr ?? units[p.type][0],
+    unitEn: clean.unitEn ?? units[p.type][1],
     status: "pending",
     active: true,
   };
