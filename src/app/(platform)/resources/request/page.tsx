@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, SearchX } from "lucide-react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { WarehouseFacts } from "@/components/platform/WarehouseDetails";
 import { areaQuantity, validRequestedArea } from "@/lib/domain/discovery";
@@ -14,23 +14,24 @@ import { api, useLookups, useStore } from "@/context/StoreContext";
 import { HOME } from "@/data/nav";
 import { useCommand } from "@/hooks/useCommand";
 import { addDays, blockedOverlap, isVisible, LIMITS, parsePrefill, todayISO, validateDraft, type Draft } from "@/lib/domain/rules";
+import { orderHref } from "@/lib/routes";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 function RequestForm() {
-  const { id } = useParams<{ id: string }>();
   const { settings } = useStore();
   const { resource, provider } = useLookups();
   const { t, L, money, pick, isAr, date, inDays } = useLang();
   const router = useRouter();
   const { run, busy } = useCommand();
+  const params = useSearchParams();
+  const id = params.get("id") ?? "";
   const r = resource(id);
   const p = provider(r?.providerId);
   const today = todayISO();
   const [step, setStep] = useState<1 | 2>(1);
   // قيم افتراضية آمنة: يبدأ غداً في مدينة المورد. العدد والمدة من الرابط إن وُجدا (حاسبة التكلفة) ضمن حدود الطلب، وإلا 1.
   // المستودعات المسعّرة بالمساحة تبدأ بوحدة مساحة واحدة — كميتها تُحسب من المساحة لا من الرابط.
-  const params = useSearchParams();
   const [d, setD] = useState<Draft>(() => {
     const prefill = parsePrefill(params.get("qty"), params.get("days"));
     return { qty: r?.warehouse ? 1 : prefill.qty, days: prefill.days, date: addDays(today, 1), location: r?.city ?? "", notes: "", requestedArea: r?.warehouse?.areaPerUnit };
@@ -129,7 +130,7 @@ function RequestForm() {
             </ol>
             <Notice className="mt-6">{pick("في هذا العرض التجريبي لا يوجد مزود حقيقي — يمكنك تجربة دوره بنفسك.", "There's no real provider in this demo — you can play the provider role yourself.")}</Notice>
             <div className="mt-6 flex flex-wrap gap-2.5">
-              <ButtonLink href={`/orders/${created}`}>{pick("تتبّع الطلب", "Track request")}</ButtonLink>
+              <ButtonLink href={orderHref(created)}>{pick("تتبّع الطلب", "Track request")}</ButtonLink>
               <Button
                 variant="secondary"
                 onClick={() => {

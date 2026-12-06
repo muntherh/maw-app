@@ -9,9 +9,16 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit -p .",
     "test": "node --test --experimental-strip-types --no-warnings tests/*.test.ts",
-    "qa": "node scripts/qa.cjs"
+    "qa": "node scripts/qa.cjs",
+    "app:icons": "node scripts/build-app-icons.cjs",
+    "ios:sync": "next build && cap sync ios",
+    "ios:open": "cap open ios"
   },
   "dependencies": {
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4",
     "framer-motion": "^13.2.0",
     "lucide-react": "^1.41.0",
     "next": "16.3.4",
@@ -19,6 +26,7 @@
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

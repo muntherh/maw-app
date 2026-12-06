@@ -9,6 +9,7 @@ import { useLookups, useStore } from "@/context/StoreContext";
 import { downloadCSV } from "@/lib/csv";
 import { orderCommission, orderTotal } from "@/lib/domain/rules";
 import type { Order } from "@/lib/domain/types";
+import { chatHref, orderHref } from "@/lib/routes";
 
 type F = "active" | "attention" | "completed" | "closed" | "all";
 
@@ -108,10 +109,10 @@ export default function AdminOrders() {
         footer={
           open && (
             <>
-              <ButtonLink href={`/messages/${open.id}`} variant="secondary">
+              <ButtonLink href={chatHref(open.id)} variant="secondary">
                 {pick("المحادثة", "Conversation")}
               </ButtonLink>
-              <ButtonLink href={`/orders/${open.id}`}>{pick("الصفحة الكاملة", "Full page")}</ButtonLink>
+              <ButtonLink href={orderHref(open.id)}>{pick("الصفحة الكاملة", "Full page")}</ButtonLink>
             </>
           )
         }

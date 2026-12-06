@@ -2,8 +2,8 @@
 
 import { ArrowLeft, ArrowRight, CircleCheck, Hourglass, Lock, MessagesSquare, SearchX } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
 import { ChatThread } from "@/components/platform/Chat";
 import { OrderSummary, OrderTimeline, useClientFlows, useProviderFlows } from "@/components/platform/orders";
 import { Button, ButtonLink, Card, EmptyState, SectionHeader, StatusBadge } from "@/components/ui";
@@ -11,6 +11,7 @@ import { useLang } from "@/context/LanguageContext";
 import { api, useLookups, useStore } from "@/context/StoreContext";
 import { can } from "@/lib/domain/rules";
 import type { Order } from "@/lib/domain/types";
+import { chatHref, orderHref } from "@/lib/routes";
 
 /** لوحة «الخطوة التالية»: ماذا ينتظر من؟ وما الإجراء المتاح لهذا الدور الآن؟ */
 function NextStep({ o }: { o: Order }) {
@@ -33,7 +34,7 @@ function NextStep({ o }: { o: Order }) {
       onClick={() => {
         if (to === "provider") api.selectProvider(o.providerId);
         api.switchWorkspace(to);
-        router.push(`/orders/${o.id}`);
+        router.push(orderHref(o.id));
       }}
     >
       {label}
@@ -141,7 +142,15 @@ function NextStep({ o }: { o: Order }) {
 }
 
 export default function OrderPage() {
-  const { id } = useParams<{ id: string }>();
+  return (
+    <Suspense>
+      <OrderView />
+    </Suspense>
+  );
+}
+
+function OrderView() {
+  const id = useSearchParams().get("id") ?? "";
   const s = useStore();
   const { order, resource } = useLookups();
   const { L, isAr, pick, date } = useLang();
@@ -223,7 +232,7 @@ export default function OrderPage() {
                 </span>
               }
               action={
-                <ButtonLink href={`/messages/${o.id}`} variant="ghost" size="sm">
+                <ButtonLink href={chatHref(o.id)} variant="ghost" size="sm">
                   {pick("فتح بالكامل", "Open full view")}
                 </ButtonLink>
               }

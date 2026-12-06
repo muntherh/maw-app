@@ -9,6 +9,7 @@ import { Button, ButtonLink, Card, EmptyState, Metric, PageHeader, SectionHeader
 import { useLang } from "@/context/LanguageContext";
 import { useLookups } from "@/context/StoreContext";
 import { addDays, countsAsPaid, occupies, orderNet, parseISO, todayISO } from "@/lib/domain/rules";
+import { orderHref } from "@/lib/routes";
 
 export default function ProviderOverview() {
   const { p, orders, resources, verified } = useCurrentProvider();
@@ -126,7 +127,7 @@ export default function ProviderOverview() {
                       <span className="font-semibold text-muted">{pick("مغلق في التقويم", "Blocked")}</span>
                     ) : jobs.length ? (
                       jobs.map((o) => (
-                        <Link key={o.id} href={`/orders/${o.id}`} className="block truncate font-semibold text-teal-800 hover:underline">
+                        <Link key={o.id} href={orderHref(o.id)} className="block truncate font-semibold text-teal-800 hover:underline">
                           {L(resource(o.resourceId))} · {o.qty}×
                         </Link>
                       ))

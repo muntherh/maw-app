@@ -218,7 +218,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     expect(/^3,120\.000 OMR$/.test((total || "").trim()), `total shown: ${total} (expected 26 × 12 × 10 = 3,120.000 OMR)`);
     expect(await canvasHasInk(page, "#estimate canvas"), "unit grid did not draw");
     const href = await est.getByRole("link", { name: /Request with these details/ }).getAttribute("href");
-    expect(decodeURIComponent(href || "").includes("/resources/r2/request?qty=12&days=10"), `request link: ${href}`);
+    expect(decodeURIComponent(href || "").includes("/resources/request?id=r2&qty=12&days=10"), `request link: ${href}`);
     await ctx.close();
   });
 
@@ -252,15 +252,15 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
   });
 
   await step("request flow: quantity and duration prefill from the estimate link, clamped to limits", async () => {
-    await page.goto(BASE + "/resources/r2/request?qty=12&days=10", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/resources/request?id=r2&qty=12&days=10", { waitUntil: "networkidle" });
     const nums = page.locator('input[type="number"]');
     expect((await nums.nth(0).inputValue()) === "12" && (await nums.nth(1).inputValue()) === "10", "prefill not applied");
-    await page.goto(BASE + "/resources/r2/request?qty=999&days=x", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/resources/request?id=r2&qty=999&days=x", { waitUntil: "networkidle" });
     expect((await nums.nth(0).inputValue()) === "99" && (await nums.nth(1).inputValue()) === "1", "prefill not clamped");
   });
 
   await step("request flow: blocked provider days are refused inline", async () => {
-    await page.goto(BASE + "/resources/r1/request", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/resources/request?id=r1", { waitUntil: "networkidle" });
     const d = new Date();
     d.setDate(d.getDate() + 9);
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -272,7 +272,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
   });
 
   await step("request flow: details → review → acknowledgement → success", async () => {
-    await page.goto(BASE + "/resources/r3/request", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/resources/request?id=r3", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Increase Number of shipments" }).click();
     await page.getByRole("button", { name: "3 days", exact: true }).click();
     await page.getByRole("button", { name: "Tomorrow" }).click();
@@ -299,7 +299,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
   });
 
   await step("customer records a demo payment; Escape restores focus to the trigger", async () => {
-    await page.goto(BASE + `/orders/${ref}`, { waitUntil: "networkidle" });
+    await page.goto(BASE + `/orders/view?id=${ref}`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: /Act as the customer/ }).click();
     const pay = page.getByRole("button", { name: "Pay (demo)" });
     await pay.click();
@@ -332,21 +332,21 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
   });
 
   await step("timeline shows the full status history and the recorded rating", async () => {
-    await page.goto(BASE + `/orders/${ref}`, { waitUntil: "networkidle" });
+    await page.goto(BASE + `/orders/view?id=${ref}`, { waitUntil: "networkidle" });
     await page.getByText("Customer rating: 5 of 5").waitFor();
     for (const label of ["Request sent", "Provider confirmed", "Payment recorded (demo)", "Service completed"]) await page.getByText(label, { exact: true }).first().waitFor();
     await shot(page, "flow-order-completed");
   });
 
   await step("messages: send a message inside the request", async () => {
-    await page.goto(BASE + `/messages/${ref}`, { waitUntil: "networkidle" });
+    await page.goto(BASE + `/messages/view?id=${ref}`, { waitUntil: "networkidle" });
     await page.getByPlaceholder("Write a message…").fill("Loading bay 3, please.");
     await page.getByRole("button", { name: "Send" }).click();
     await page.getByText("Loading bay 3, please.").first().waitFor();
   });
 
   await step("cancelling a paid request opens a refund that admin approves", async () => {
-    await page.goto(BASE + "/orders/MW-1041", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/orders/view?id=MW-1041", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Cancel & request refund" }).click();
     await dialog(page).getByLabel(/reason/i).fill("Schedule changed");
     await dialog(page).getByRole("button", { name: "Request refund" }).click();
@@ -356,7 +356,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     await page.getByRole("button", { name: "Approve refund" }).first().click();
     await dialog(page).getByRole("button", { name: "Approve refund" }).click();
     await toast(page, "Decision recorded");
-    await page.goto(BASE + "/orders/MW-1041", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/orders/view?id=MW-1041", { waitUntil: "networkidle" });
     await page.getByText("Refunded").first().waitFor();
   });
 
@@ -388,7 +388,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
 
   await step("demo data persists across a full reload", async () => {
     await page.reload({ waitUntil: "networkidle" });
-    await page.goto(BASE + `/orders/${ref}`, { waitUntil: "networkidle" });
+    await page.goto(BASE + `/orders/view?id=${ref}`, { waitUntil: "networkidle" });
     await page.getByText("Completed").first().waitFor();
   });
 
@@ -412,7 +412,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
 
   /* ———————— 3. التخطيط على الجوال وبالعربية ———————— */
   console.log("\nLayout (no horizontal overflow)");
-  const pages = ["/dashboard", "/explore", "/resources/r3", "/resources/r3/request", "/orders", "/orders/MW-1041", "/messages", "/messages/MW-1041", "/account", "/policies", "/provider", "/provider/orders", "/provider/resources", "/provider/calendar", "/provider/documents", "/provider/settlements", "/provider/reviews", "/admin", "/admin/providers", "/admin/resources", "/admin/users", "/admin/orders", "/admin/payments", "/admin/disputes", "/admin/reports", "/admin/audit", "/admin/settings", "/login", "/nope-404"];
+  const pages = ["/dashboard", "/explore", "/resources/view?id=r3", "/resources/request?id=r3", "/orders", "/orders/view?id=MW-1041", "/messages", "/messages/view?id=MW-1041", "/account", "/policies", "/provider", "/provider/orders", "/provider/resources", "/provider/calendar", "/provider/documents", "/provider/settlements", "/provider/reviews", "/admin", "/admin/providers", "/admin/resources", "/admin/users", "/admin/orders", "/admin/payments", "/admin/disputes", "/admin/reports", "/admin/audit", "/admin/settings", "/login", "/nope-404"];
   for (const [lang, vp] of [["ar", { width: 390, height: 844 }], ["en", { width: 360, height: 780 }], ["ar", { width: 1280, height: 800 }]]) {
     const c = await browser.newContext({ viewport: vp });
     const p = await c.newPage();
@@ -431,8 +431,8 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
       await p.waitForTimeout(350);
       const o = await overflow(p);
       if (o > 0) bad.push(`${url} (+${o}px)`);
-      if (vp.width < 500 && ["/dashboard", "/resources/r3/request", "/provider/calendar", "/admin/orders", "/messages/MW-1041"].includes(url)) await shot(p, `mobile-${lang}${url.replace(/\//g, "-")}`);
-      if (vp.width > 500 && ["/dashboard", "/admin", "/provider", "/admin/reports", "/orders/MW-1041"].includes(url)) await shot(p, `desktop-${lang}${url.replace(/\//g, "-")}`);
+      if (vp.width < 500 && ["/dashboard", "/resources/request?id=r3", "/provider/calendar", "/admin/orders", "/messages/view?id=MW-1041"].includes(url)) await shot(p, `mobile-${lang}${url.replace(/\//g, "-")}`);
+      if (vp.width > 500 && ["/dashboard", "/admin", "/provider", "/admin/reports", "/orders/view?id=MW-1041"].includes(url)) await shot(p, `desktop-${lang}${url.replace(/\//g, "-")}`);
     }
     await step(`${lang} ${vp.width}px: ${pages.length} pages without horizontal overflow`, async () => expect(!bad.length, bad.join(", ")));
     await c.close();

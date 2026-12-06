@@ -11,6 +11,7 @@ import { useLang } from "@/context/LanguageContext";
 import { useLookups } from "@/context/StoreContext";
 import { orderNet } from "@/lib/domain/rules";
 import type { Order } from "@/lib/domain/types";
+import { orderHref } from "@/lib/routes";
 
 type Tab = "new" | "payment" | "progress" | "completed" | "closed" | "all";
 
@@ -125,7 +126,7 @@ export default function ProviderOrders() {
         footer={
           open && (
             <>
-              <ButtonLink href={`/orders/${open.id}`} variant="secondary">
+              <ButtonLink href={orderHref(open.id)} variant="secondary">
                 {pick("الصفحة الكاملة", "Full page")}
               </ButtonLink>
               {actions(open)}

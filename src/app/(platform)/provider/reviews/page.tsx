@@ -7,6 +7,7 @@ import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { useLang } from "@/context/LanguageContext";
 import { useLookups } from "@/context/StoreContext";
 import { providerRating } from "@/lib/domain/rules";
+import { orderHref } from "@/lib/routes";
 
 function Stars({ n, size = "size-4" }: { n: number; size?: string }) {
   return (
@@ -57,7 +58,7 @@ export default function Reviews() {
               {reviewed.map((o) => (
                 <li key={o.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Link href={`/orders/${o.id}`} className="font-semibold text-ink hover:text-navy-700">
+                    <Link href={orderHref(o.id)} className="font-semibold text-ink hover:text-navy-700">
                       {L(resource(o.resourceId))} <span className="num text-xs font-normal text-muted">{o.id}</span>
                     </Link>
                     <Stars n={o.review} />

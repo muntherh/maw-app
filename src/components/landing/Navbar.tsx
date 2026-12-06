@@ -56,7 +56,7 @@ export default function Navbar() {
   return (
     <>
       <div id="top-sentinel" className="absolute top-0 h-6 w-px" aria-hidden />
-      <header className={`fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,color] duration-300 ${solid ? "bg-white/92 text-ink shadow-[0_1px_0_var(--color-line)] backdrop-blur-xl" : "on-dark bg-transparent text-white"}`}>
+      <header className={`fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] transition-[background-color,box-shadow,color] duration-300 ${solid ? "bg-white/92 text-ink shadow-[0_1px_0_var(--color-line)] backdrop-blur-xl" : "on-dark bg-transparent text-white"}`}>
         <nav className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 md:px-8" aria-label={pick("التنقل الرئيسي", "Main")}>
           <Link href="/" aria-label="مَورِد — MAWRID" className="rounded-lg">
             <Logo tone={solid ? "dark" : "light"} height={36} />

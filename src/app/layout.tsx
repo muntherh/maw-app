@@ -25,6 +25,9 @@ export const metadata: Metadata = {
   description:
     "مَورِد منصة تربط الشركات في عُمان بالموارد التشغيلية وقت الحاجة: موظفون مؤقتون، شحن ونقل، ومساحات تخزين — من مزودين يراجع المنصة وثائقهم.",
   icons: { icon: "/brand/favicon-64.png", apple: "/brand/icon-180.png" },
+  // عند إضافة الموقع للشاشة الرئيسية في iPhone يفتح بملء الشاشة كتطبيق
+  appleWebApp: { capable: true, title: "مَورِد", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
   openGraph: {
     title: "مَورِد | MAWRID — 3PL Solutions",
     description: "موظفون، شحن، وتخزين — من مزودين معتمدين وقت ما تحتاجهم.",

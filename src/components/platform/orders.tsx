@@ -12,6 +12,7 @@ import { useCommand } from "@/hooks/useCommand";
 import { confirmAction } from "@/lib/confirm";
 import { addDays, MILESTONES, milestoneIndex, orderCommission, orderNet, orderTotal } from "@/lib/domain/rules";
 import type { Order, OrderStatus } from "@/lib/domain/types";
+import { orderHref } from "@/lib/routes";
 
 const NEGATIVE: OrderStatus[] = ["cancelled", "rejected", "refunded", "refund_pending"];
 
@@ -127,7 +128,7 @@ export function OrderSummary({ o, withSettlement }: { o: Pick<Order, "qty" | "da
 }
 
 /** صف طلب في القوائم: أيقونة الفئة، المورد، المرجع، الملخص، الحالة، والإجراءات */
-export function OrderItem({ o, actions, href = `/orders/${o.id}`, showProgress = true }: { o: Order; actions?: ReactNode; href?: string; showProgress?: boolean }) {
+export function OrderItem({ o, actions, href = orderHref(o.id), showProgress = true }: { o: Order; actions?: ReactNode; href?: string; showProgress?: boolean }) {
   const { L, money, date, pick } = useLang();
   const { resource, provider } = useLookups();
   const r = resource(o.resourceId);

@@ -16,6 +16,7 @@ import { UnitGridScene } from "@/lib/motion/unitGridScene";
 import { useScene } from "@/lib/motion/useScene";
 import { arCount, enCount } from "@/lib/plural";
 import { Heading, loginTo } from "./Sections";
+import { requestHref } from "@/lib/routes";
 
 const MAX = 30;
 
@@ -207,7 +208,7 @@ export default function Estimate() {
 
             <div className="mt-6 flex flex-wrap gap-3">
               {res && (
-                <ButtonLink href={loginTo(`/resources/${res.id}/request?qty=${qty}&days=${days}`)} variant="accent" size="lg" className="group">
+                <ButtonLink href={loginTo(requestHref(res.id, `qty=${qty}&days=${days}`))} variant="accent" size="lg" className="group">
                   {L(e.cta)}
                   <Arrow className="size-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
                 </ButtonLink>

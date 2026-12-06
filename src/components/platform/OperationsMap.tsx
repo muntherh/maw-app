@@ -13,6 +13,7 @@ import { orderTotal } from "@/lib/domain/rules";
 import { activeOrdersByCity, publishedByCity } from "@/lib/domain/selectors";
 import type { Category } from "@/lib/domain/types";
 import { arCount, enCount, type ArForms, type EnForms } from "@/lib/plural";
+import { orderHref } from "@/lib/routes";
 
 const OmanMap = dynamic(() => import("@/components/motion/OmanMap"), { ssr: false, loading: () => <div className="aspect-[786/1000] w-full" /> });
 
@@ -79,7 +80,7 @@ export default function OperationsMap() {
                   const r = resource(o.resourceId);
                   return (
                     <li key={o.id}>
-                      <Link href={`/orders/${o.id}`} className="group flex items-center gap-3 rounded-lg py-2.5">
+                      <Link href={orderHref(o.id)} className="group flex items-center gap-3 rounded-lg py-2.5">
                         {r && <NodeGlyph type={r.type} size={10} className="text-teal-300" />}
                         <span className="min-w-0 flex-1">
                           <span className="num block text-sm font-semibold text-white/90" dir="ltr">

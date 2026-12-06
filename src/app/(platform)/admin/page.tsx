@@ -14,6 +14,7 @@ import { landing } from "@/data/landing";
 import { CATEGORIES } from "@/components/brand";
 import { ACTIVE_STATUSES, countsAsPaid, orderCommission, orderTotal, providerVerified } from "@/lib/domain/rules";
 import type { OrderStatus } from "@/lib/domain/types";
+import { orderHref } from "@/lib/routes";
 
 function QueueRow({ icon, title, meta, actions }: { icon: ReactNode; title: ReactNode; meta: ReactNode; actions: ReactNode }) {
   return (
@@ -112,7 +113,7 @@ export default function AdminOverview() {
                   icon={<Scale className="size-[18px]" />}
                   title={
                     <span className="flex items-center gap-2">
-                      <Link href={`/orders/${d.orderId}`} className="num hover:text-navy-700" dir="ltr">
+                      <Link href={orderHref(d.orderId)} className="num hover:text-navy-700" dir="ltr">
                         {d.orderId}
                       </Link>
                       <Badge tone="waiting">{d.type === "refund" ? pick("استرداد", "Refund") : pick("شكوى", "Complaint")}</Badge>

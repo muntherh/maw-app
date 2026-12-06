@@ -10,6 +10,7 @@ import { api, useLookups, useStore } from "@/context/StoreContext";
 import { ACTOR } from "@/data/activity";
 import { useCommand } from "@/hooks/useCommand";
 import { lastMessage, visibleOrders } from "@/lib/domain/selectors";
+import { chatHref, orderHref } from "@/lib/routes";
 
 /** محادثة طلب واحد: الرسائل + خانة الإرسال. compact لعرضها داخل صفحة الطلب */
 export function ChatThread({ orderId, compact }: { orderId: string; compact?: boolean }) {
@@ -42,7 +43,7 @@ export function ChatThread({ orderId, compact }: { orderId: string; compact?: bo
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={scroller} className={`scroll-quiet min-h-0 flex-1 space-y-2.5 overflow-y-auto ${compact ? "max-h-72 py-1" : "bg-canvas/60 px-4 py-5 md:px-6"}`} aria-live="polite">
         {compact && msgs.length > shown.length && (
-          <Link href={`/messages/${orderId}`} className="block pb-1 text-center text-xs font-semibold text-navy-700 hover:text-teal-700">
+          <Link href={chatHref(orderId)} className="block pb-1 text-center text-xs font-semibold text-navy-700 hover:text-teal-700">
             {pick(`عرض ${msgs.length - shown.length} رسائل أقدم`, `Show ${msgs.length - shown.length} earlier messages`)}
           </Link>
         )}
@@ -122,7 +123,7 @@ export default function MessagesView({ orderId }: { orderId?: string }) {
                 const on = o.id === active?.id;
                 return (
                   <li key={o.id}>
-                    <Link href={`/messages/${o.id}`} aria-current={on ? "true" : undefined} className={`flex gap-3 rounded-xl px-3 py-3 transition-colors ${on ? "bg-navy-50" : "hover:bg-canvas"}`}>
+                    <Link href={chatHref(o.id)} aria-current={on ? "true" : undefined} className={`flex gap-3 rounded-xl px-3 py-3 transition-colors ${on ? "bg-navy-50" : "hover:bg-canvas"}`}>
                       <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${on ? "bg-navy-800 text-white" : "bg-sunken text-muted"}`}>
                         <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
                       </span>
@@ -154,7 +155,7 @@ export default function MessagesView({ orderId }: { orderId?: string }) {
                   <Back className="size-4" />
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <Link href={`/orders/${active.id}`} className="block truncate font-bold text-ink hover:text-navy-700">
+                  <Link href={orderHref(active.id)} className="block truncate font-bold text-ink hover:text-navy-700">
                     {L(resource(active.resourceId))}
                   </Link>
                   <div className="num text-xs text-muted" dir="ltr">

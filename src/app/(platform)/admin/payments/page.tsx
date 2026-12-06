@@ -8,6 +8,7 @@ import { useLookups, useStore } from "@/context/StoreContext";
 import { downloadCSV } from "@/lib/csv";
 import { countsAsPaid, orderCommission, orderNet, orderTotal } from "@/lib/domain/rules";
 import type { Order } from "@/lib/domain/types";
+import { orderHref } from "@/lib/routes";
 
 export default function AdminPayments() {
   const s = useStore();
@@ -26,7 +27,7 @@ export default function AdminPayments() {
       mobile: "primary",
       cell: (o) => (
         <span>
-          <Link href={`/orders/${o.id}`} className="num relative z-10 block font-semibold text-ink hover:text-navy-700" dir="ltr">
+          <Link href={orderHref(o.id)} className="num relative z-10 block font-semibold text-ink hover:text-navy-700" dir="ltr">
             {o.id}
           </Link>
           <span className="block text-xs text-muted">{L(provider(o.providerId))}</span>

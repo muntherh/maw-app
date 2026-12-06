@@ -8,6 +8,7 @@ import { Badge, Button, Card, EmptyState, PageHeader, Segmented, StatusBadge } f
 import { useLang } from "@/context/LanguageContext";
 import { useLookups, useStore } from "@/context/StoreContext";
 import { orderTotal } from "@/lib/domain/rules";
+import { orderHref } from "@/lib/routes";
 
 export default function AdminDisputes() {
   const s = useStore();
@@ -41,7 +42,7 @@ export default function AdminDisputes() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={d.type === "refund" ? "waiting" : "progress"}>{d.type === "refund" ? pick("طلب استرداد", "Refund request") : pick("شكوى", "Complaint")}</Badge>
-                      <Link href={`/orders/${d.orderId}`} className="num font-semibold text-ink hover:text-navy-700" dir="ltr">
+                      <Link href={orderHref(d.orderId)} className="num font-semibold text-ink hover:text-navy-700" dir="ltr">
                         {d.orderId}
                       </Link>
                       <span className="text-xs text-muted">· {ago(d.createdAt)}</span>

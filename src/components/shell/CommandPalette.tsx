@@ -15,6 +15,7 @@ import { isVisible } from "@/lib/domain/rules";
 import { visibleOrders } from "@/lib/domain/selectors";
 import type { Role } from "@/lib/domain/types";
 import { notify } from "@/lib/toast";
+import { orderHref, resourceHref } from "@/lib/routes";
 
 type Item = { id: string; group: string; label: string; hint?: string; icon: ReactNode; run: () => void; keywords?: string };
 
@@ -53,12 +54,12 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     });
     for (const o of visibleOrders(s).slice(0, 30)) {
       const r = s.resources.find((x) => x.id === o.resourceId);
-      out.push({ id: o.id, group: pick("الطلبات", "Requests"), label: `${o.id} · ${L(r)}`, hint: t(o.status), icon: <ClipboardList className="size-4" />, run: go(`/orders/${o.id}`), keywords: o.id });
+      out.push({ id: o.id, group: pick("الطلبات", "Requests"), label: `${o.id} · ${L(r)}`, hint: t(o.status), icon: <ClipboardList className="size-4" />, run: go(orderHref(o.id)), keywords: o.id });
     }
     if (role === "client")
       for (const r of s.resources.filter((x) => isVisible(x, s.providers.find((p) => p.id === x.providerId)))) {
         const Icon = CATEGORY_ICON[r.type];
-        out.push({ id: r.id, group: pick("الموارد", "Resources"), label: L(r), hint: t(r.type), icon: <Icon className="size-4" />, run: go(`/resources/${r.id}`), keywords: `${r.ar} ${r.en} ${r.city} ${r.cityEn}` });
+        out.push({ id: r.id, group: pick("الموارد", "Resources"), label: L(r), hint: t(r.type), icon: <Icon className="size-4" />, run: go(resourceHref(r.id)), keywords: `${r.ar} ${r.en} ${r.city} ${r.cityEn}` });
       }
     const roles: Role[] = ["client", "provider", "admin"];
     for (const r of roles.filter((x) => x !== role))

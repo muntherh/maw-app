@@ -8,6 +8,7 @@ import { useLang } from "@/context/LanguageContext";
 import { useLookups, useStore } from "@/context/StoreContext";
 import { providerRating } from "@/lib/domain/rules";
 import type { Resource } from "@/lib/domain/types";
+import { resourceHref } from "@/lib/routes";
 
 /** التقييم محسوب من تقييمات الطلبات الفعلية؛ بدون تقييمات يظهر «لا تقييمات بعد» بدل رقم مخترع */
 export function RatingInline({ providerId, resourceId, className = "" }: { providerId: string; resourceId?: string; className?: string }) {
@@ -34,7 +35,7 @@ export function ResourceCard({ r }: { r: Resource }) {
       <span className="absolute top-3 end-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-navy-800 shadow-sm">{t(r.type)}</span>
       <div className="flex flex-1 flex-col p-5">
         <h3 className="text-base font-bold text-ink">
-          <Link href={`/resources/${r.id}`} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-teal-500">
+          <Link href={resourceHref(r.id)} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-teal-500">
             {L(r)}
           </Link>
         </h3>

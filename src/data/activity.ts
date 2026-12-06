@@ -1,4 +1,5 @@
 import type { Activity, ActivityType, Role } from "@/lib/domain/types";
+import { chatHref, orderHref } from "@/lib/routes";
 
 /*
   وصف أحداث سجل النشاط بلغتين — للإشعارات وسجل التدقيق في الإدارة.
@@ -43,9 +44,9 @@ export const describe = (e: Activity): T => TEXT[e.type](e.ref);
 export function activityHref(e: Activity, role: Role): string {
   if (e.type.startsWith("order.") || e.type.startsWith("dispute.")) {
     if (role === "admin" && (e.type.startsWith("dispute.") || e.type === "order.refund_requested")) return "/admin/disputes";
-    return `/orders/${e.ref}`;
+    return orderHref(e.ref);
   }
-  if (e.type === "message.sent") return `/messages/${e.ref}`;
+  if (e.type === "message.sent") return chatHref(e.ref);
   if (e.type.startsWith("provider.")) return role === "admin" ? "/admin/providers" : "/provider/documents";
   if (e.type.startsWith("resource.")) return role === "admin" ? "/admin/resources" : "/provider/resources";
   if (e.type === "availability.updated") return role === "admin" ? "/admin/audit" : "/provider/calendar";

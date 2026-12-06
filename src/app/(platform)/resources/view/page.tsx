@@ -2,7 +2,8 @@
 
 import { ArrowLeft, ArrowRight, BadgeCheck, CalendarClock, MapPin, SearchX } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { ResourcePhoto, WarehouseFacts, ResourceLocation, ServiceFeedback } from "@/components/platform/WarehouseDetails";
 import { RatingInline } from "@/components/platform/resources";
 import { ButtonLink, Card, EmptyState, HexAvatar, Notice } from "@/components/ui";
@@ -10,9 +11,18 @@ import { useLang } from "@/context/LanguageContext";
 import { useLookups, useStore } from "@/context/StoreContext";
 import { landing } from "@/data/landing";
 import { isVisible } from "@/lib/domain/rules";
+import { requestHref } from "@/lib/routes";
 
 export default function ResourcePage() {
-  const { id } = useParams<{ id: string }>();
+  return (
+    <Suspense>
+      <ResourceView />
+    </Suspense>
+  );
+}
+
+function ResourceView() {
+  const id = useSearchParams().get("id") ?? "";
   const s = useStore();
   const { resource, provider } = useLookups();
   const { t, L, city, money, isAr, pick, date } = useLang();
@@ -109,7 +119,7 @@ export default function ResourcePage() {
             <div className="mt-1 text-sm text-muted">
               {t("per")} {isAr ? r.unitAr : r.unitEn}
             </div>
-            <ButtonLink href={`/resources/${r.id}/request`} variant="accent" size="lg" className="group mt-6 w-full">
+            <ButtonLink href={requestHref(r.id)} variant="accent" size="lg" className="group mt-6 w-full">
               {pick("اطلب هذا المورد", "Request this resource")}
               <Arrow className="size-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
             </ButtonLink>

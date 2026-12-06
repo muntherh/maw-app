@@ -259,7 +259,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
 
-        <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] border-line bg-surface/90 backdrop-blur-xl">
           <div className="flex h-16 items-center gap-3 px-4 md:px-8">
             <Link href={HOME[role]} className="lg:hidden" aria-label={pick("الرئيسية", "Home")}>
               <Mark size={30} />

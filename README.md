@@ -9,8 +9,13 @@
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm run build && npm start
+npm run build        # تصدير ثابت في out/
+node scripts/serve-static.cjs 3000   # معاينة out/ محلياً
 ```
+
+## تطبيق iOS
+
+الموقع يُصدَّر كملفات ثابتة ويُحزَّم في تطبيق iOS أصلي عبر Capacitor (`npm run ios:sync` ثم `npm run ios:open` على Mac). الخطوات الكاملة للرفع على App Store وملاحظات مراجعة Apple في [`docs/IOS_APP.md`](docs/IOS_APP.md).
 
 ## التحقق
 
@@ -18,7 +23,7 @@ npm run build && npm start
 npm run typecheck  # TypeScript
 npm run lint       # ESLint
 npm test           # اختبارات منطق النطاق (node --test، بدون اعتماديات)
-npm run qa         # اختبار المتصفح الشامل — يتطلب خادماً يعمل و Playwright (npx playwright install chromium)
+npm run qa         # اختبار المتصفح الشامل — يتطلب خادماً يعمل (npm run dev أو serve-static) و Playwright (npx playwright install chromium)
 ```
 
 `npm run qa` يمر بكل المسارات: طلب العميل ← قبول المزود ← دفع تجريبي ← الإتمام ← التقييم، الإلغاء والاسترداد عبر الإدارة، اعتماد المزودين والخدمات، المحادثات، بقاء البيانات بعد إعادة التحميل، التخطيط بالعربية والإنجليزية على الجوال والكمبيوتر، تقليل الحركة، تنظيف حلقات الرسم، ولوحة المفاتيح. ضع `SHOTS=./shots` لحفظ لقطات الشاشة.

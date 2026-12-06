@@ -9,6 +9,7 @@ import { useLang } from "@/context/LanguageContext";
 import { api, useLookups } from "@/context/StoreContext";
 import { useCommand } from "@/hooks/useCommand";
 import { addDays, isoDate, occupies, todayISO } from "@/lib/domain/rules";
+import { orderHref } from "@/lib/routes";
 
 export default function CalendarPage() {
   const { p, orders } = useCurrentProvider();
@@ -110,7 +111,7 @@ export default function CalendarPage() {
             <ul className="space-y-2">
               {upcoming.map((o) => (
                 <li key={o.id}>
-                  <Link href={`/orders/${o.id}`} className="-mx-2 block rounded-xl p-2 transition-colors hover:bg-canvas">
+                  <Link href={orderHref(o.id)} className="-mx-2 block rounded-xl p-2 transition-colors hover:bg-canvas">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-semibold text-ink">{L(resource(o.resourceId))}</span>
                       <StatusBadge status={o.status} />
