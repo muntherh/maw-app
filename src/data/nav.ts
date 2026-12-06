@@ -28,6 +28,8 @@ type T = { ar: string; en: string };
 export type NavItem = {
   href: string;
   label: T;
+  /** اسم قصير لشريط التبويبات السفلي على الجوال (المساحة ضيقة) */
+  short?: T;
   icon: LucideIcon;
   /** عدد يحتاج انتباه هذا الدور — يظهر كشارة بجانب العنصر */
   badge?: (s: StoreState) => number;
@@ -40,7 +42,7 @@ export type NavGroup = { label: T; items: NavItem[] };
 const account: NavGroup = {
   label: { ar: "الحساب", en: "Account" },
   items: [
-    { href: "/account", label: { ar: "حسابي", en: "My account" }, icon: UserRound },
+    { href: "/account", label: { ar: "حسابي", en: "My account" }, short: { ar: "حسابي", en: "Account" }, icon: UserRound },
     { href: "/policies", label: { ar: "نطاق النسخة التجريبية", en: "Demo scope" }, icon: ScrollText },
   ],
 };
@@ -53,7 +55,7 @@ export const NAV: Record<Role, NavGroup[]> = {
       label: { ar: "مساحة العميل", en: "Customer" },
       items: [
         { href: "/dashboard", label: { ar: "الرئيسية", en: "Home" }, icon: LayoutDashboard },
-        { href: "/explore", label: { ar: "استكشف الموارد", en: "Browse resources" }, icon: Compass, match: ["/resources"] },
+        { href: "/explore", label: { ar: "استكشف الموارد", en: "Browse resources" }, short: { ar: "استكشاف", en: "Explore" }, icon: Compass, match: ["/resources"] },
         { href: "/orders", label: { ar: "طلباتي", en: "My requests" }, icon: ClipboardList, badge: (s) => needsAction(s, "client").length },
         messages,
       ],
@@ -93,7 +95,7 @@ export const NAV: Record<Role, NavGroup[]> = {
       items: [
         { href: "/admin", label: { ar: "نظرة عامة", en: "Overview" }, icon: LayoutDashboard },
         { href: "/admin/orders", label: { ar: "الطلبات", en: "Orders" }, icon: ClipboardList, match: ["/orders"] },
-        { href: "/admin/disputes", label: { ar: "الشكاوى والاسترداد", en: "Disputes" }, icon: Scale, badge: (s) => s.disputes.filter((d) => d.status === "pending").length },
+        { href: "/admin/disputes", label: { ar: "الشكاوى والاسترداد", en: "Disputes" }, short: { ar: "الشكاوى", en: "Disputes" }, icon: Scale, badge: (s) => s.disputes.filter((d) => d.status === "pending").length },
         { href: "/admin/payments", label: { ar: "المدفوعات", en: "Payments" }, icon: CreditCard },
       ],
     },

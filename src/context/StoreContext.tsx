@@ -101,6 +101,8 @@ export const api = {
   markSeen: (role: Role) => patchSession({ seen: { ...state.session.seen, [role]: new Date().toISOString() } }),
   reset: () => set({ ...seedState(todayISO()), session: { ...seedState(todayISO()).session, ...state.session, seen: {} } }),
   exportJSON: () => JSON.stringify(state, null, 2),
+  /** حذف الحساب: يمسح الملف الشخصي وكل البيانات من هذا الجهاز ويعود للبيانات الافتراضية بلا جلسة (متطلب Apple 5.1.1(v)). */
+  deleteAccount: () => set(seedState(todayISO())),
 
   // ——— الطلبات ———
   createOrder: (resourceId: string, d: Draft) => exec((s, c) => cmd.createOrder(s, resourceId, d, c)),

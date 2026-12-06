@@ -228,6 +228,7 @@ export const landing = {
       { href: "/login", ar: "دخول العملاء", en: "Customer sign-in" },
       { href: "/login?role=provider", ar: "تسجيل المزودين", en: "Provider registration" },
       { href: "/login?role=admin", ar: "لوحة الإدارة (تجريبية)", en: "Admin console (demo)" },
+      { href: "/privacy", ar: "سياسة الخصوصية", en: "Privacy policy" },
     ],
   },
 };

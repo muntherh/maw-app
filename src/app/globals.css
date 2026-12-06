@@ -218,6 +218,26 @@ body {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
+/* إحساس التطبيق على اللمس: لا وميض رمادي عند اللمس، ولا تحديد نص أو قائمة «نسخ» عند الضغط المطوّل على أشرطة التنقل */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+.app-chrome {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* iOS يكبّر الصفحة عند التركيز على حقل خطه أصغر من 16px — على شاشات اللمس نثبت 16px (بلا تعطيل التكبير اليدوي).
+   خارج الطبقات عمداً ليتقدم على أدوات Tailwind. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* ظهور عند التمرير بـ CSS فقط (scroll-driven animations): تحسين تدريجي —
    المتصفح الذي لا يدعمها، أو JS المتأخر، يعرض المحتوى كاملاً بدل أقسام فارغة. */
 @keyframes reveal-up {

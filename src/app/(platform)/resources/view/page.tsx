@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, BadgeCheck, CalendarClock, MapPin, SearchX } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarClock, MapPin, SearchX, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -11,7 +11,9 @@ import { useLang } from "@/context/LanguageContext";
 import { useLookups, useStore } from "@/context/StoreContext";
 import { landing } from "@/data/landing";
 import { isVisible } from "@/lib/domain/rules";
-import { requestHref } from "@/lib/routes";
+import { requestHref, resourceHref } from "@/lib/routes";
+import { haptic, shareLink } from "@/lib/native";
+import { notify } from "@/lib/toast";
 
 export default function ResourcePage() {
   return (
@@ -49,7 +51,7 @@ function ResourceView() {
 
   return (
     <>
-      <Link href="/explore" className="mb-5 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-muted hover:text-ink">
+      <Link href="/explore" className="mb-5 max-lg:hidden inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-muted hover:text-ink">
         <Back className="size-4" />
         {pick("كل الموارد", "All resources")}
       </Link>
@@ -58,7 +60,21 @@ function ResourceView() {
         <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
           <ResourcePhoto r={r} className="h-56 md:h-80" />
           <div className="p-6 md:p-8">
-            <div className="text-xs font-semibold text-teal-700">{L(svc.name)}</div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-xs font-semibold text-teal-700">{L(svc.name)}</div>
+              <button
+                type="button"
+                onClick={async () => {
+                  haptic();
+                  const res = await shareLink({ title: L(r), text: `${L(r)} · ${city(r)} — ${pick("على مَورِد", "on MAWRID")}`, path: resourceHref(r.id) });
+                  if (res === "copied") notify(pick("نُسخ رابط المورد", "Resource link copied"));
+                }}
+                aria-label={pick("مشاركة المورد", "Share resource")}
+                className="-me-2 -mt-2 grid size-10 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-sunken active:scale-95"
+              >
+                <Share2 className="size-[18px]" aria-hidden />
+              </button>
+            </div>
             <h1 className="type-title mt-2 text-ink">{L(r)}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
               <span className="inline-flex items-center gap-1.5">

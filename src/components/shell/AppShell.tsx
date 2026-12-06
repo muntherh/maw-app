@@ -1,11 +1,11 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { FlaskConical, Languages, LogOut, Menu, RotateCcw, Search, ShieldAlert } from "lucide-react";
+import { ChevronLeft, Ellipsis, FlaskConical, Languages, LogOut, RotateCcw, Search, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Logo, Mark } from "@/components/brand";
+import { Logo } from "@/components/brand";
 import CommandPalette from "@/components/shell/CommandPalette";
 import FullscreenToggle from "@/components/FullscreenToggle";
 import Notifications from "@/components/shell/Notifications";
@@ -15,6 +15,7 @@ import { useLang } from "@/context/LanguageContext";
 import { api, useHydrated, useStore } from "@/context/StoreContext";
 import { allItems, currentItem, HOME, isActive, MOBILE_TABS, NAV, workspaceFor } from "@/data/nav";
 import { confirmAction } from "@/lib/confirm";
+import { haptic } from "@/lib/native";
 import type { Role } from "@/lib/domain/types";
 import { notify } from "@/lib/toast";
 
@@ -104,12 +105,18 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function UserCard() {
+function useDisplayName() {
   const { session, providers } = useStore();
-  const { t, pick, L } = useLang();
-  const router = useRouter();
+  const { pick, L } = useLang();
   const p = providers.find((x) => x.id === session.providerId);
-  const name = session.role === "provider" ? L(p) : session.role === "admin" ? pick("مشرف تجريبي", "Demo admin") : session.name || pick("عميل تجريبي", "Demo customer");
+  return session.role === "provider" ? L(p) : session.role === "admin" ? pick("مشرف تجريبي", "Demo admin") : session.name || pick("عميل تجريبي", "Demo customer");
+}
+
+function UserCard() {
+  const { session } = useStore();
+  const { t } = useLang();
+  const router = useRouter();
+  const name = useDisplayName();
   return (
     <div className="flex items-center gap-3 rounded-2xl p-2">
       <HexAvatar name={name} size={36} tone={session.role === "admin" ? "teal" : "navy"} />
@@ -180,6 +187,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const [more, setMore] = useState(false);
   const [palette, setPalette] = useState(false);
   const closePalette = useCallback(() => setPalette(false), []);
+  const displayName = useDisplayName();
 
   // الصفحات خلف الدخول: بعد قراءة الجلسة المحفوظة، من لم يسجل يُعاد لصفحة الدخول ثم يعود لنفس الصفحة
   useEffect(() => {
@@ -209,6 +217,18 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const role = session.role;
   const current = currentItem(role, path);
   const tabs = MOBILE_TABS[role].map((h) => allItems(role).find((i) => i.href === h)!).filter(Boolean);
+  const accountTab = allItems(role).find((i) => i.href === "/account");
+  const bottomTabs = accountTab ? [...tabs, accountTab] : tabs;
+  // صفحات المستوى الأول (التبويبات) تُظهر صورة الحساب؛ ما دونها يُظهر زر رجوع
+  const isTop = path === HOME[role] || bottomTabs.some((i) => i.href === path);
+  const goBack = () => {
+    haptic();
+    if (window.history.length > 1) router.back();
+    else router.push(current && current.href !== path ? current.href : HOME[role]);
+  };
+  const demoLabel = role === "admin" ? pick("إدارة تجريبية · بدون مصادقة", "Demo admin · no auth") : `${t(role)} · ${pick("نسخة تجريبية", "Demo")}`;
+  const circle =
+    "relative grid size-11 shrink-0 place-items-center rounded-full bg-surface/85 text-ink-2 shadow-[0_1px_3px_rgb(16_24_39/0.08)] ring-1 ring-line backdrop-blur-xl transition-transform active:scale-95";
 
   return (
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
@@ -244,7 +264,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-h-dvh min-w-0 flex-col">
         {/* شريط العرض التجريبي — دائم وواضح */}
-        <div className={`flex items-center justify-center gap-2 px-4 py-1.5 text-center text-[12px] font-medium ${role === "admin" ? "bg-warning-50 text-warning-700" : "bg-navy-800 text-white/85"}`}>
+        <div className={`flex items-center justify-center gap-2 px-4 py-1.5 text-center text-[12px] font-medium max-lg:hidden ${role === "admin" ? "bg-warning-50 text-warning-700" : "bg-navy-800 text-white/85"}`}>
           {role === "admin" ? <ShieldAlert className="size-3.5 shrink-0" aria-hidden /> : <FlaskConical className="size-3.5 shrink-0 text-teal-300" aria-hidden />}
           <span className="max-sm:hidden">
             {role === "admin"
@@ -259,18 +279,51 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
 
-        <header className="sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] border-line bg-surface/90 backdrop-blur-xl">
-          <div className="flex h-16 items-center gap-3 px-4 md:px-8">
-            <Link href={HOME[role]} className="lg:hidden" aria-label={pick("الرئيسية", "Home")}>
-              <Mark size={30} />
+        {/* الجوال: شريط علوي بنمط التطبيقات — رجوع أو صورة الحساب، العنوان في كبسولة، وأزرار دائرية */}
+        <header className="app-chrome sticky top-0 z-30 bg-gradient-to-b from-canvas via-canvas/85 to-canvas/0 pt-[env(safe-area-inset-top)] lg:hidden">
+          <div className="flex h-[4.25rem] items-center gap-2 px-3">
+            {isTop ? (
+              <Link href="/account" onClick={() => haptic()} aria-label={pick("حسابي", "My account")} className={circle}>
+                <HexAvatar name={displayName} size={30} tone={role === "admin" ? "teal" : "navy"} />
+              </Link>
+            ) : (
+              <button type="button" onClick={goBack} aria-label={pick("رجوع", "Back")} className={circle}>
+                <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
+              </button>
+            )}
+            <Link
+              href="/policies"
+              onClick={() => haptic()}
+              className="mx-auto flex min-w-0 max-w-[60%] flex-col items-center rounded-full bg-surface/85 px-5 py-1.5 text-center shadow-[0_1px_3px_rgb(16_24_39/0.08)] ring-1 ring-line backdrop-blur-xl transition-transform active:scale-[0.98]"
+            >
+              <span className="w-full truncate text-[14px] leading-5 font-bold text-ink">{current ? L(current.label) : pick("مَورِد", "MAWRID")}</span>
+              <span className="flex w-full items-center justify-center gap-1 truncate text-[11px] leading-4 text-muted">
+                {role === "admin" ? <ShieldAlert className="size-3 shrink-0 text-warning-700" aria-hidden /> : <FlaskConical className="size-3 shrink-0 text-teal-600" aria-hidden />}
+                <span className="truncate">{demoLabel}</span>
+              </span>
             </Link>
+            <Notifications className={circle} />
+            <button
+              type="button"
+              onClick={() => {
+                haptic();
+                setMore(true);
+              }}
+              aria-label={pick("القائمة", "Menu")}
+              aria-haspopup="dialog"
+              className={circle}
+            >
+              <Ellipsis className="size-5" aria-hidden />
+            </button>
+          </div>
+        </header>
+
+        <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-xl max-lg:hidden">
+          <div className="flex h-16 items-center gap-3 px-4 md:px-8">
             <div className="min-w-0 flex-1">
               <div className="truncate text-[11px] font-medium text-muted">{t(role)}</div>
               <div className="truncate text-[15px] font-bold text-ink">{current ? L(current.label) : pick("مَورِد", "MAWRID")}</div>
             </div>
-            <button type="button" onClick={() => setPalette(true)} className="grid size-10 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-sunken lg:hidden" aria-label={pick("بحث", "Search")}>
-              <Search className="size-[18px]" />
-            </button>
             <FullscreenToggle className="grid size-10 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-sunken" />
             <Notifications />
             <button type="button" onClick={toggle} lang={isAr ? "en" : "ar"} className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-navy-700 transition-colors hover:bg-sunken max-sm:hidden">
@@ -280,7 +333,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-32 md:px-8 md:pt-9 lg:pb-12">
+        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 lg:pt-9 lg:pb-12">
           {children}
         </main>
 
@@ -293,38 +346,47 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </footer>
       </div>
 
-      {/* شريط التنقل السفلي — الجوال: أهم أربعة أقسام + «المزيد» في متناول الإبهام */}
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pt-1.5 backdrop-blur-xl lg:hidden" aria-label={pick("التنقل", "Navigation")}>
-        <ul className="mx-auto grid max-w-md grid-cols-5">
-          {tabs.map((item) => {
+      {/* شريط التبويبات السفلي — الجوال: كبسولة عائمة بنمط التطبيقات، والتبويب النشط بخلفية تنزلق بينها */}
+      <nav className="app-chrome fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 lg:hidden" aria-label={pick("التنقل", "Navigation")}>
+        <ul className="mx-auto flex max-w-md items-stretch gap-1 rounded-[30px] bg-surface/90 p-1.5 shadow-[0_10px_30px_rgb(14_42_87/0.16)] ring-1 ring-line backdrop-blur-xl">
+          {bottomTabs.map((item) => {
             const on = isActive(path, item);
             const Icon = item.icon;
             const n = item.badge?.(s) ?? 0;
             return (
-              <li key={item.href}>
-                <Link href={item.href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center gap-1 py-1.5 text-[10.5px] font-semibold ${on ? "text-navy-800" : "text-muted"}`}>
-                  <span className={`relative grid h-7 w-12 place-items-center rounded-full transition-colors ${on ? "bg-navy-50" : ""}`}>
-                    <Icon className={`size-[19px] ${on ? "text-teal-600" : ""}`} aria-hidden />
-                    {n > 0 && <span className="num absolute -top-0.5 end-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-teal-600 px-1 text-[9.5px] font-bold text-white ring-2 ring-surface">{n}</span>}
+              <li key={item.href} className="min-w-0 flex-1">
+                <Link
+                  href={item.href}
+                  onClick={() => haptic()}
+                  aria-current={on ? "page" : undefined}
+                  className={`relative flex h-14 flex-col items-center justify-center gap-1 rounded-[24px] text-[10.5px] font-semibold transition-colors active:scale-95 ${on ? "text-navy-800" : "text-muted"}`}
+                >
+                  {on && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-[24px] bg-navy-50 ring-1 ring-navy-600/10 ring-inset" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+                  <span className="relative">
+                    <Icon className={`size-[21px] ${on ? "text-teal-600" : ""}`} aria-hidden />
+                    {n > 0 && <span className="num absolute -top-1.5 -end-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-teal-600 px-1 text-[9.5px] font-bold text-white ring-2 ring-surface">{n}</span>}
                   </span>
-                  <span className="max-w-full truncate px-1">{L(item.label)}</span>
+                  <span className="relative max-w-full truncate px-1">{L(item.short ?? item.label)}</span>
                 </Link>
               </li>
             );
           })}
-          <li>
-            <button type="button" onClick={() => setMore(true)} className="flex w-full flex-col items-center gap-1 py-1.5 text-[10.5px] font-semibold text-muted" aria-haspopup="dialog">
-              <span className="grid h-7 w-12 place-items-center">
-                <Menu className="size-[19px]" aria-hidden />
-              </span>
-              {pick("المزيد", "More")}
-            </button>
-          </li>
         </ul>
       </nav>
 
       <Drawer open={more} onClose={() => setMore(false)} title={pick("القائمة", "Menu")}>
         <div className="space-y-5">
+          <button
+            type="button"
+            onClick={() => {
+              setMore(false);
+              setPalette(true);
+            }}
+            className="flex h-11 w-full items-center gap-2.5 rounded-xl border border-line bg-surface px-3 text-sm text-muted"
+          >
+            <Search className="size-4" aria-hidden />
+            {pick("بحث وانتقال سريع", "Search or jump to…")}
+          </button>
           <WorkspaceSwitch onDone={() => setMore(false)} />
           <NavList onNavigate={() => setMore(false)} />
           <div className="space-y-1 border-t border-line pt-4">

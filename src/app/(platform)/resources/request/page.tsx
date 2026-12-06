@@ -316,9 +316,9 @@ function RequestForm() {
         </aside>
       </div>
 
-      <div className="h-20 lg:hidden" aria-hidden />
-      {/* شريط ثابت للجوال: الإجمالي + الإجراء الأساسي في متناول الإبهام */}
-      <div className="pb-safe fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface/95 px-4 pt-3 backdrop-blur-xl lg:hidden">
+      <div className="h-24 lg:hidden" aria-hidden />
+      {/* بطاقة عائمة للجوال فوق شريط التبويبات: الإجمالي + الإجراء الأساسي في متناول الإبهام */}
+      <div className="fixed inset-x-3 bottom-[calc(4.75rem+max(0.75rem,env(safe-area-inset-bottom)))] z-30 rounded-[22px] border border-line bg-surface/95 px-4 py-3 shadow-[0_10px_30px_rgb(14_42_87/0.14)] backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <div className="text-[11px] text-muted">{t("clientTotal")}</div>

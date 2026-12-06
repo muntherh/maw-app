@@ -16,7 +16,7 @@ export default function Toaster() {
   const toasts = useToasts();
   const { t } = useLang();
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-[80] flex flex-col items-center gap-2 px-4 max-lg:bottom-24">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-[80] flex flex-col items-center gap-2 px-4 max-lg:bottom-[calc(6.25rem+env(safe-area-inset-bottom))]">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {toasts.filter((x) => x.tone !== "error").map((x) => x.text).join(". ")}
       </div>

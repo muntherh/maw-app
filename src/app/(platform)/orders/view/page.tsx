@@ -179,7 +179,7 @@ function OrderView() {
 
   return (
     <>
-      <Link href={back} className="mb-5 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-muted hover:text-ink">
+      <Link href={back} className="mb-5 max-lg:hidden inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-muted hover:text-ink">
         <Back className="size-4" />
         {pick("كل الطلبات", "All requests")}
       </Link>

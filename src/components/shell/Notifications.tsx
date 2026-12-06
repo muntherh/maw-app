@@ -13,7 +13,7 @@ import { notificationsFor, unreadCount } from "@/lib/domain/selectors";
   الإشعارات: أحداث قام بها طرف آخر وتهم مساحة العمل الحالية (من سجل النشاط نفسه).
   فتح القائمة يعلّمها كمقروءة، مع إبقاء علامة «جديد» ظاهرة حتى تُغلق.
 */
-export default function Notifications() {
+export default function Notifications({ className }: { className?: string }) {
   const s = useStore();
   const { L, ago, pick } = useLang();
   const [open, setOpen] = useState(false);
@@ -60,7 +60,7 @@ export default function Notifications() {
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={unread ? pick(`الإشعارات، ${unread} جديدة`, `Notifications, ${unread} new`) : pick("الإشعارات", "Notifications")}
-        className="relative grid size-10 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-sunken"
+        className={className ?? "relative grid size-10 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-sunken"}
       >
         <Bell className="size-[18px]" />
         {unread > 0 && (
