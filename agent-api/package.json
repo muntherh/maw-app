@@ -1,0 +1,13 @@
+{
+  "name": "mawrid-agent-api",
+  "private": true,
+  "type": "module",
+  "description": "خادم صغير يفهم احتياج العميل بـ Claude لمساعد مورد الذكي — مفتاح Claude يبقى هنا فقط",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

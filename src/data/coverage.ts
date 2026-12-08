@@ -15,6 +15,7 @@ export const COVERAGE_CITIES: CoverageCity[] = [
   { id: "Barka", name: { ar: "بركاء", en: "Barka" }, lon: 57.89, lat: 23.68, side: "top" },
   { id: "Sohar", name: { ar: "صحار", en: "Sohar" }, port: { ar: "ميناء صحار", en: "Port of Sohar" }, lon: 56.71, lat: 24.35, side: "left" },
   { id: "Nizwa", name: { ar: "نزوى", en: "Nizwa" }, lon: 57.53, lat: 22.93, side: "left" },
+  { id: "Sur", name: { ar: "صور", en: "Sur" }, lon: 59.53, lat: 22.57, side: "bottom" },
   { id: "Duqm", name: { ar: "الدقم", en: "Duqm" }, port: { ar: "ميناء الدقم", en: "Port of Duqm" }, lon: 57.7, lat: 19.65, side: "right" },
   { id: "Salalah", name: { ar: "صلالة", en: "Salalah" }, port: { ar: "ميناء صلالة", en: "Port of Salalah" }, lon: 54.09, lat: 17.02, side: "top" },
 ];
@@ -24,6 +25,7 @@ export const COVERAGE_ROUTES = [
   { a: "Sohar", b: "Barka", bend: -0.12 },
   { a: "Barka", b: "Muscat", bend: -0.2 },
   { a: "Muscat", b: "Nizwa", bend: 0.14 },
+  { a: "Muscat", b: "Sur", bend: -0.14 },
   { a: "Barka", b: "Nizwa", bend: -0.1 },
   { a: "Nizwa", b: "Duqm", bend: -0.12 },
   { a: "Duqm", b: "Salalah", bend: -0.1 },

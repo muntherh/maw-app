@@ -32,6 +32,13 @@ const SECTIONS: { title: T; body: T[] }[] = [
     ],
   },
   {
+    title: { ar: "المساعد الذكي", en: "Smart assistant" },
+    body: [
+      { ar: "إذا كان المساعد الذكي مفعّلاً بـ Claude، تُرسل الرسائل التي تكتبها أو تمليها داخل المساعد إلى خادمنا ثم إلى Anthropic لفهم طلبك فقط. لا نحفظها على خادمنا، ويخضع ما يصل إلى Anthropic لسياساتها. لا تكتب فيه بيانات حساسة.", en: "When the smart assistant runs on Claude, the messages you type or dictate in it are sent to our server and then to Anthropic solely to understand your request. We don't store them on our server; what reaches Anthropic is subject to its policies. Don't enter sensitive information." },
+      { ar: "بدون ذلك يفهم المساعد طلبك على جهازك، والإملاء الصوتي يستخدم خدمة التعرف على الكلام في متصفحك أو جهازك.", en: "Otherwise the assistant understands your request on your device; voice dictation uses your browser's or device's speech recognition." },
+    ],
+  },
+  {
     title: { ar: "حذف بياناتك", en: "Deleting your data" },
     body: [
       { ar: "من «حسابي ← حذف الحساب» يُمسح ملفك وكل بياناتك من الجهاز فوراً. حذف التطبيق يمسحها أيضاً.", en: "“My account → Delete account” erases your profile and all your data from the device immediately. Deleting the app also removes it." },

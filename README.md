@@ -17,6 +17,10 @@ node scripts/serve-static.cjs 3000   # معاينة out/ محلياً
 
 الموقع يُصدَّر كملفات ثابتة ويُحزَّم في تطبيق iOS أصلي عبر Capacitor (`npm run ios:sync` ثم `npm run ios:open` على Mac). الخطوات الكاملة للرفع على App Store وملاحظات مراجعة Apple في [`docs/IOS_APP.md`](docs/IOS_APP.md).
 
+## المساعد الذكي
+
+العميل يحكي احتياجه بكلامه (كتابة أو صوت) ويحصل على تقرير بخطط وأسعار من بيانات المنصة وروابط مباشرة، ويرسل الخطة كطلبات بضغطة. يعمل محلياً بلا إنترنت، ويفهم بـ Claude عند نشر `agent-api/` وضبط `NEXT_PUBLIC_AGENT_API`. التفاصيل في [`docs/ASSISTANT.md`](docs/ASSISTANT.md).
+
 ## التحقق
 
 ```bash

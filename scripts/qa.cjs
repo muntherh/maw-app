@@ -243,12 +243,12 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     await page.getByRole("button", { name: /^Shipping/ }).first().click();
     await page.waitForURL(/type=shipping/);
     const cards = await page.locator("article").count();
-    expect(cards === 3, `expected 3 transport resources, got ${cards}`);
+    expect(cards === 9, `expected 9 transport resources, got ${cards}`);
     await page.getByPlaceholder("Search by name, provider or city").fill("Refrigerated");
     await page.waitForURL(/q=Refrigerated/);
-    expect((await page.locator("article").count()) === 1, "search did not narrow to 1");
+    expect((await page.locator("article").count()) === 3, "search did not narrow to the 3 refrigerated trucks");
     await page.goto(BASE + "/explore?type=storage", { waitUntil: "networkidle" });
-    expect((await page.locator("article").count()) === 4, "deep link type=storage");
+    expect((await page.locator("article").count()) === 9, "deep link type=storage");
   });
 
   await step("request flow: quantity and duration prefill from the estimate link, clamped to limits", async () => {
@@ -373,7 +373,7 @@ const toast = (page, text) => page.getByText(text).first().waitFor();
     await page.locator("tr", { hasText: "Logistics support crew" }).getByRole("button", { name: "Approve" }).click();
     await toast(page, "Service approved and published");
     await shot(page, "flow-admin-resources");
-    await page.goto(BASE + "/explore?q=Logistics", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/explore?q=" + encodeURIComponent("Logistics support"), { waitUntil: "networkidle" });
     expect((await page.locator("article").count()) === 1, "approved service not visible in explore");
   });
 

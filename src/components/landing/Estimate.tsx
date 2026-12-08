@@ -93,7 +93,11 @@ export default function Estimate() {
   const Arrow = isAr ? ArrowLeft : ArrowRight;
 
   // المستودعات المسعّرة بالمتر المربع تُحسب بالمساحة في صفحة طلبها، لا بوحدات هذه الحاسبة
-  const options = published.filter((r) => r.type === cat && !r.warehouse);
+  // نوع واحد من كل خدمة (أول ظهور) وحتى أربعة خيارات — الحاسبة توضيحية، والمقارنة الكاملة في المساعد الذكي والاستكشاف
+  const options = published
+    .filter((r) => r.type === cat && !r.warehouse)
+    .filter((r, i, all) => all.findIndex((x) => x.en === r.en) === i)
+    .slice(0, 4);
   const res = options.find((r) => r.id === pickId) ?? options[0];
   const unit = e.units[cat];
   const qtyText = isAr ? arCount(qty, unit.ar) : enCount(qty, unit.en);
@@ -119,7 +123,7 @@ export default function Estimate() {
               options={CATEGORIES.map((c) => ({ value: c.type, label: L(landing.coverage.cats[c.type]), icon: c.icon }))}
             />
 
-            <fieldset className="mt-6">
+            <fieldset className="mt-6 min-w-0">
               <legend className="text-sm font-semibold text-ink">{L(e.resource)}</legend>
               {options.length ? (
                 <div className="mt-3 space-y-2" role="radiogroup" aria-label={L(e.resource)}>

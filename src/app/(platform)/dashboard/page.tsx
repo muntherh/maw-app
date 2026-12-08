@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, BellRing, CircleCheckBig, ClipboardList } from "lucide-react";
+import { ArrowLeft, ArrowRight, BellRing, CircleCheckBig, ClipboardList, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { CATEGORIES, NodeGlyph } from "@/components/brand";
+import { CATEGORIES, Mark, NodeGlyph } from "@/components/brand";
 import { OrderItem, useClientFlows } from "@/components/platform/orders";
 import { Button, ButtonLink, Card, EmptyState, SectionHeader } from "@/components/ui";
 import { useLang } from "@/context/LanguageContext";
@@ -43,6 +43,25 @@ export default function Dashboard() {
           <Arrow className="size-4" />
         </ButtonLink>
       </div>
+
+      <Link
+        href="/assistant"
+        className="group relative mb-6 flex items-center gap-4 overflow-hidden rounded-3xl bg-navy-800 p-5 text-white shadow-[0_14px_34px_-18px_rgb(14_42_87/0.7)] transition-transform active:scale-[0.99] sm:p-6"
+      >
+        <span className="absolute inset-0 bg-[radial-gradient(520px_200px_at_0%_100%,rgb(78_158_152/0.45),transparent)]" aria-hidden />
+        <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-white/10">
+          <Mark tone="light" size={28} />
+        </span>
+        <span className="relative min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-300">
+            <Sparkles className="size-3.5" aria-hidden />
+            {pick("جديد · المساعد الذكي", "New · Smart assistant")}
+          </span>
+          <span className="mt-1 block font-display text-lg font-semibold leading-snug">{pick("احكِ لي احتياجك، وأجهز لك الخطة والأسعار", "Tell me what you need — I'll build the plan and prices")}</span>
+          <span className="mt-1 block text-[13px] text-white/70">{pick("عمالة ونقل وتخزين في خطة وحدة، بتقرير كامل وروابط مباشرة.", "Staff, transport and storage in one plan, with a full report and direct links.")}</span>
+        </span>
+        <Arrow className="relative size-5 shrink-0 text-white/70 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden />
+      </Link>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">

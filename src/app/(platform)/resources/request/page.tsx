@@ -13,7 +13,7 @@ import { useLang } from "@/context/LanguageContext";
 import { api, useLookups, useStore } from "@/context/StoreContext";
 import { HOME } from "@/data/nav";
 import { useCommand } from "@/hooks/useCommand";
-import { addDays, blockedOverlap, isVisible, LIMITS, parsePrefill, todayISO, validateDraft, type Draft } from "@/lib/domain/rules";
+import { addDays, blockedOverlap, isVisible, LIMITS, parseDatePrefill, parsePrefill, todayISO, validateDraft, type Draft } from "@/lib/domain/rules";
 import { orderHref } from "@/lib/routes";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -34,7 +34,17 @@ function RequestForm() {
   // المستودعات المسعّرة بالمساحة تبدأ بوحدة مساحة واحدة — كميتها تُحسب من المساحة لا من الرابط.
   const [d, setD] = useState<Draft>(() => {
     const prefill = parsePrefill(params.get("qty"), params.get("days"));
-    return { qty: r?.warehouse ? 1 : prefill.qty, days: prefill.days, date: addDays(today, 1), location: r?.city ?? "", notes: "", requestedArea: r?.warehouse?.areaPerUnit };
+    // المساحة من الرابط (تقرير المساعد الذكي) تُقبل فقط إن اتسع لها المستودع، وإلا وحدة واحدة
+    const area = Number(params.get("area"));
+    const okArea = r?.warehouse && validRequestedArea(area, r.warehouse) ? area : undefined;
+    return {
+      qty: r?.warehouse ? (okArea ? areaQuantity(okArea, r.warehouse) : 1) : prefill.qty,
+      days: prefill.days,
+      date: parseDatePrefill(params.get("date"), today),
+      location: r?.city ?? "",
+      notes: params.get("from") === "assistant" ? pick("ضمن خطة المساعد الذكي", "Part of a smart assistant plan") : "",
+      requestedArea: okArea ?? r?.warehouse?.areaPerUnit,
+    };
   });
   const [touched, setTouched] = useState<Partial<Record<keyof Draft, boolean>>>({});
   const [ack, setAck] = useState(false);

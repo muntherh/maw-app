@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // مشروع iOS المولَّد بـ Capacitor (ونسخة الموقع المبنية داخله)
     "ios/**",
+    // خادم Claude المنفصل (مشروع Vercel مستقل بتبعياته)
+    "agent-api/**",
   ]),
 ]);
 

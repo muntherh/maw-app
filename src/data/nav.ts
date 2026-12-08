@@ -14,6 +14,7 @@ import {
   Scale,
   ScrollText,
   Settings2,
+  Sparkles,
   Star,
   UserRound,
   Users,
@@ -55,6 +56,7 @@ export const NAV: Record<Role, NavGroup[]> = {
       label: { ar: "مساحة العميل", en: "Customer" },
       items: [
         { href: "/dashboard", label: { ar: "الرئيسية", en: "Home" }, icon: LayoutDashboard },
+        { href: "/assistant", label: { ar: "المساعد الذكي", en: "Smart assistant" }, short: { ar: "المساعد", en: "Assistant" }, icon: Sparkles },
         { href: "/explore", label: { ar: "استكشف الموارد", en: "Browse resources" }, short: { ar: "استكشاف", en: "Explore" }, icon: Compass, match: ["/resources"] },
         { href: "/orders", label: { ar: "طلباتي", en: "My requests" }, icon: ClipboardList, badge: (s) => needsAction(s, "client").length },
         messages,
@@ -120,7 +122,7 @@ export const NAV: Record<Role, NavGroup[]> = {
 
 /** أهم أربعة أقسام لكل دور — شريط التنقل السفلي على الجوال */
 export const MOBILE_TABS: Record<Role, string[]> = {
-  client: ["/dashboard", "/explore", "/orders", "/messages"],
+  client: ["/dashboard", "/assistant", "/explore", "/orders"],
   provider: ["/provider", "/provider/orders", "/provider/calendar", "/messages"],
   admin: ["/admin", "/admin/orders", "/admin/providers", "/admin/disputes"],
 };
@@ -146,6 +148,6 @@ export function currentItem(role: Role, path: string) {
 export function workspaceFor(path: string): Role | null {
   if (path === "/admin" || path.startsWith("/admin/")) return "admin";
   if (path === "/provider" || path.startsWith("/provider/")) return "provider";
-  if (["/dashboard", "/explore", "/resources"].some((p) => path === p || path.startsWith(p + "/"))) return "client";
+  if (["/dashboard", "/assistant", "/explore", "/resources"].some((p) => path === p || path.startsWith(p + "/"))) return "client";
   return null;
 }

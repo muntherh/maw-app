@@ -185,6 +185,11 @@ export function parsePrefill(qty?: string | null, days?: string | null) {
   return { qty: pickInt(qty, LIMITS.qty), days: pickInt(days, LIMITS.days) };
 }
 
+/** تاريخ بدء من رابط (مثل تقرير المساعد الذكي: ?date=2026-12-12) — يُقبل فقط إن كان تاريخاً صالحاً من اليوم فصاعداً، وإلا غداً */
+export function parseDatePrefill(v: string | null | undefined, today: string) {
+  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) && isoDate(parseISO(v)) === v && v >= today ? v : addDays(today, 1);
+}
+
 /** أخطاء الحقول — نفس القواعد تطبقها الواجهة (فورياً) والأمر (قبل الحفظ) */
 export function validateDraft(d: Draft, today = todayISO(), maxQty: number = LIMITS.qty[1]) {
   const e: Partial<Record<keyof Draft, "required" | "range" | "past" | "length">> = {};
